@@ -6,17 +6,28 @@
 var STAFF_EMAIL = "staff@sia-western-pos.local";
 var FIREBASE_WEB_KEY = "AIzaSyBreYFFG_ifJCPah-rCXkt2WCcIb8ehlz0"; // public web key from the till page
 
-function isStaff_(idToken) {
-  if (!idToken) return false;
+// Returns "" if the token belongs to the staff account, otherwise the reason.
+function staffCheck_(idToken) {
+  if (!idToken) return "no sign-in token sent";
   var res = UrlFetchApp.fetch(
     "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FIREBASE_WEB_KEY, {
       method: "post", contentType: "application/json",
+      // The web key may only allow calls from the till's site.
+      headers: { Referer: "https://gregorytttan-lang.github.io/" },
       payload: JSON.stringify({ idToken: idToken }), muteHttpExceptions: true
     });
-  if (res.getResponseCode() !== 200) return false;
-  var users = JSON.parse(res.getContentText()).users || [];
-  return users.length === 1 && users[0].email === STAFF_EMAIL;
+  var body = {};
+  try { body = JSON.parse(res.getContentText()); } catch (e) {}
+  if (res.getResponseCode() !== 200) {
+    return "login check failed (" + res.getResponseCode() + " " + ((body.error && body.error.message) || "") + ")";
+  }
+  var users = body.users || [];
+  if (users.length !== 1) return "no such account";
+  if (users[0].email !== STAFF_EMAIL) return "wrong account " + users[0].email;
+  return "";
 }
+
+function isStaff_(idToken) { return staffCheck_(idToken) === ""; }
 
 // Run once from the editor: grants permission to check logins, and must log "OK".
 function authorizeLoginCheck() {
@@ -42,7 +53,8 @@ function sheet_(name, headers) {
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
-    if (!isStaff_(data.idToken)) return reply_({ status: "unauthorized", message: "Staff sign-in not accepted" });
+    var why = staffCheck_(data.idToken);
+    if (why) return reply_({ status: "unauthorized", message: "Staff sign-in not accepted: " + why });
     delete data.idToken;
 
     if (data.type === "daily") {
