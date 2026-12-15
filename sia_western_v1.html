@@ -571,8 +571,8 @@ const DEFAULT_MENU = [
 
 // ── STATE ───────────────────────────────────────────────────────────────────
 // Bump version on every menu change → forces fresh load on existing devices.
-["menu_sia_v0","menu_sia_v1","menu_sia_v2","menu_sia_v3"].forEach(k=>localStorage.removeItem(k));
-let menu    = ls("menu_sia_v4", DEFAULT_MENU);
+["menu_sia_v0","menu_sia_v1","menu_sia_v2","menu_sia_v3","menu_sia_v4"].forEach(k=>localStorage.removeItem(k));
+let menu    = ls("menu_sia_v5", DEFAULT_MENU);
 // Reset all avail flags to true on load — Firebase will apply correct state
 // This ensures admin toggles always take effect even on cached phones
 menu.forEach(cat=>cat.items.forEach(item=>{ item.avail = true; }));
@@ -586,7 +586,7 @@ let modChoices = {};
 let pendingOrder = null;
 let diningOption = null; // null = not yet selected
 
-function saveMenu()  { lss("menu_sia_v4", menu); }
+function saveMenu()  { lss("menu_sia_v5", menu); }
 function saveOrders(){ /* orders saved to Firebase */ }
 
 // ── AUTH ──────────────────────────────────────────────────────────────────────
