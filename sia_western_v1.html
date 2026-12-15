@@ -40,10 +40,8 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 .cat-head span{font-size:12px;color:var(--muted)}
 .cat-note{margin:4px 14px 6px;background:var(--brand-soft);color:var(--brand-dark);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:500}
 .items{padding:4px 12px 0;display:flex;flex-direction:column;gap:8px}
-.item{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;transition:border-color .15s,background .15s}
+.item{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 12px 14px 16px;transition:border-color .15s,background .15s}
 .item.in{border-color:var(--brand);background:#FFFBF8}
-.item-ico{position:relative;width:54px;height:54px;flex-shrink:0;border-radius:14px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:28px}
-.qty-badge{position:absolute;top:-7px;right:-7px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
 .item-added{font-size:12px;font-weight:600;color:var(--brand);margin-top:2px}
 .rm-btn{flex-shrink:0;width:38px;height:38px;border-radius:12px;background:#fff;border:1.5px solid var(--line);color:var(--ink);font-size:22px;display:flex;align-items:center;justify-content:center;line-height:1}
 .rm-btn:active{transform:scale(.92)}
@@ -685,7 +683,7 @@ function renderMenu(){
   // Category pills
   const tabs = document.getElementById("cat-tabs");
   tabs.innerHTML = avail.map((c,i)=>`
-    <button onclick="switchCat(${i})" id="tab-${i}" class="cat-pill${i===curCat?" on":""}">${c.emoji||""} ${c.name} <span class="n">${c.items.length}</span></button>
+    <button onclick="switchCat(${i})" id="tab-${i}" class="cat-pill${i===curCat?" on":""}">${c.name} <span class="n">${c.items.length}</span></button>
   `).join("");
   const onTab = document.getElementById("tab-"+curCat);
   if(onTab) onTab.scrollIntoView({block:"nearest",inline:"center"});
@@ -702,7 +700,6 @@ function renderMenu(){
       const hasOpt = item.modifiers && item.modifiers.length>0;
       return `
       <div class="item${qty>0?" in":""}">
-        <div class="item-ico">${itemIcon(item.name, cat.emoji)}${qty>0?`<span class="qty-badge">${qty}</span>`:""}</div>
         <div class="item-body">
           <div class="item-name">${item.name}${hasOpt?`<span class="opt-tag">options</span>`:""}</div>
           ${item.desc?`<div class="item-desc">${item.desc}</div>`:""}
@@ -728,16 +725,6 @@ function switchCat(i){
   if(window.scrollY > top) window.scrollTo({top, behavior:"smooth"});
 }
 
-// A picture for each dish, picked from its name.
-function itemIcon(name, fallback){
-  const n = name.toLowerCase();
-  const map = [["taco","🌮"],["kebab","🥙"],["burger","🍔"],["sausage","🌭"],["gyoza","🥟"],["soup","🍲"],
-    ["sandwich","🥪"],["garlic bread","🥖"],["salad","🥗"],["spaghetti","🍝"],["aglio","🍝"],["fish","🐟"],
-    ["nugget","🍗"],["meatball","🧆"],["cheese stick","🧀"],["ham & cheese","🧀"],["onion","🧅"],
-    ["fries","🍟"],["wedges","🥔"],["hash brown","🥔"],["mash","🥔"],["egg","🍳"],["rice","🍚"],["chicken","🍗"]];
-  for(const [k,e] of map) if(n.includes(k)) return e;
-  return fallback || "🍽️";
-}
 
 // Snacks auto-switch handled in renderMenu
 
