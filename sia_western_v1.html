@@ -446,54 +446,91 @@ const AGLIO_SPICE = {id:"spice", label:"🌶️ Spice Level", required:true, opt
   {name:"Non-Spicy", price:0},
 ]};
 
+// Menu from the SIA canteen contract, Schedule 3 – Food Items.
+// c1–c4 count as mains: they take add-ons and the $0.30 take-away box.
 const DEFAULT_MENU = [
-  {id:"c1",name:"The Grill Station",emoji:"🔥",items:[
-    {id:"g1",name:"Aloha Hawaiian Chop ⭐ PREMIUM",price:6.50,desc:"Juicy chicken thigh with caramelized pineapple & savory ham.",modifiers:[SIDES_2,EXTRA_SIDES]},
-    {id:"g2",name:"Fiesta Mexican Chop",price:6.00,desc:"Smoky, zesty spice rub for an authentic flavor kick.",modifiers:[SIDES_2,EXTRA_SIDES]},
-    {id:"g3",name:"Signature Chicken Chop",price:5.50,desc:"Classic char-grilled thigh served with rich brown gravy.",modifiers:[SIDES_2,EXTRA_SIDES]},
-    {id:"g4",name:"Spicy Sambal Chop",price:5.50,desc:"Grilled thigh glazed in aromatic house-made sambal.",modifiers:[SIDES_2,EXTRA_SIDES]},
+  {id:"c1",name:"Mains",emoji:"🍽️",items:[
+    {id:"m1",name:"Chicken Chop Set",price:5.90,desc:""},
+    {id:"m2",name:"Chicken Cutlet Set",price:5.90,desc:""},
+    {id:"m3",name:"Fish & Chips Set",price:5.90,desc:""},
+    {id:"m4",name:"Jumbo Chicken Sausage",price:6.50,desc:""},
+    {id:"m5",name:"Mexican Chicken Chop Set",price:6.50,desc:""},
+    {id:"m6",name:"Hawaiian Chicken Chop Set",price:6.90,desc:""},
+    {id:"m7",name:"Grilled Fish with Spaghetti",price:7.00,desc:""},
+    {id:"m8",name:"Grilled Fish with Rice",price:6.50,desc:""},
+    {id:"m9",name:"Chicken Bolognese Spaghetti",price:5.50,desc:""},
+    {id:"m10",name:"Mushroom Cream Spaghetti",price:5.90,desc:""},
+    {id:"m11",name:"Chicken Cream Mushroom Spaghetti",price:6.50,desc:""},
+    {id:"m12",name:"Chicken Cream Spaghetti",price:5.40,desc:""},
+    {id:"m13",name:"Chicken Burger Set",price:5.90,desc:""},
+    {id:"m14",name:"Beef Burger Set",price:5.90,desc:""},
+    {id:"m15",name:"Seafood Aglio Olio",price:6.90,desc:""},
+    {id:"m16",name:"Turkey Bacon Aglio Olio",price:6.50,desc:""},
+    {id:"m17",name:"Chicken Skin (6pc)",price:3.50,desc:""},
   ]},
-  {id:"c2",name:"Fried & Crispy",emoji:"🍗",items:[
-    {id:"fr1",name:"Hot & Spicy Cutlet",price:6.00,desc:"Crispy fillet tossed in a fiery spice rub. A campus favorite!",modifiers:[EXTRA_SIDES]},
-    {id:"fr2",name:"Golden Salted Egg Cutlet",price:6.00,desc:"Rich, creamy salted egg lava over a crunchy chicken fillet.",modifiers:[EXTRA_SIDES]},
-    {id:"fr3",name:"Classic Crispy Cutlet",price:5.50,desc:"Shatteringly crisp fillet served with fresh coleslaw.",modifiers:[EXTRA_SIDES]},
-    {id:"fr4",name:"Classic Fish & Chips",price:5.50,desc:"Golden-battered white fish with a mountain of crispy fries.",modifiers:[EXTRA_SIDES]},
+  {id:"c2",name:"Kebab",emoji:"🥙",items:[
+    {id:"k1",name:"Chicken Kebab",price:5.90,desc:"Juicy seasoned chicken kebab."},
+    {id:"k2",name:"Chicken Kebab Fries",price:5.90,desc:"Juicy chicken kebab served with fries."},
+    {id:"k3",name:"Chicken Kebab Rice",price:5.90,desc:"Juicy chicken kebab served with fragrant rice."},
+    {id:"k4",name:"Chicken Kebab Salad",price:5.90,desc:"Juicy chicken kebab served with fresh garden salad."},
+    {id:"k5",name:"Chicken Kebab Combo",price:6.90,desc:"Juicy chicken kebab served with fries, rice & salad."},
+    {id:"k6",name:"Beef Kebab",price:6.90,desc:"Juicy seasoned beef kebab."},
+    {id:"k7",name:"Beef Kebab with Fries",price:6.90,desc:"Juicy beef kebab served with fries."},
+    {id:"k8",name:"Beef Kebab Rice",price:6.90,desc:"Juicy beef kebab served with fragrant rice."},
+    {id:"k9",name:"Beef Kebab Salad",price:6.90,desc:"Juicy beef kebab served with fresh garden salad."},
+    {id:"k10",name:"Beef Kebab Combo",price:7.90,desc:"Juicy beef kebab served with fries, rice & salad."},
+    {id:"k11",name:"Mixed Kebab",price:7.90,desc:"Beef & chicken kebab."},
+    {id:"k12",name:"Mixed Kebab with Fries",price:7.90,desc:"Mixed beef & chicken kebab served with fries."},
+    {id:"k13",name:"Mixed Kebab Rice",price:7.90,desc:"Mixed beef & chicken kebab served with fragrant rice."},
+    {id:"k14",name:"Garlic Soya Fried Chicken",price:5.90,desc:""},
+    {id:"k15",name:"Sweet Chilli Chicken",price:5.90,desc:""},
   ]},
-  {id:"c3",name:"Ocean Catch",emoji:"🐟",items:[
-    {id:"o1",name:"Grilled Fish w/ Spaghetti ⭐ PREMIUM",price:6.50,desc:"Flaky white fish paired with a full portion of al dente spaghetti.",modifiers:[EXTRA_SIDES]},
-    {id:"o2",name:"Spicy Sambal Fish",price:6.00,desc:"Tender fish grilled and smothered in robust house sambal.",modifiers:[EXTRA_SIDES]},
-    {id:"o3",name:"Signature Grilled Fish",price:5.50,desc:"Lightly seasoned and char-grilled to lock in sweetness.",modifiers:[EXTRA_SIDES]},
+  {id:"c3",name:"Tacos",emoji:"🌮",items:[
+    {id:"t1",name:"Tacos Chicken",price:6.50,desc:""},
+    {id:"t2",name:"Tacos Beef",price:7.50,desc:""},
+    {id:"t3",name:"Tacos Fish",price:7.50,desc:""},
+    {id:"t4",name:"Tacos Lamb",price:7.50,desc:""},
   ]},
-  {id:"c4",name:"Pasta & K-Bowls",emoji:"🍝",items:[
-    {id:"p1",name:"Aglio Olio",price:6.00,desc:"Fragrant garlic & olive oil toss with your choice of protein.",modifiers:[AGLIO_PROTEIN,AGLIO_SPICE,EXTRA_SIDES]},
-    {id:"p2",name:"Korean Bowl",price:6.00,desc:"Trendy Seoul flavors served with your choice of base & sauce.",modifiers:[BOWL_BASE,BOWL_SAUCE,EXTRA_SIDES]},
-    {id:"p3",name:"Chicken Bolognese",price:5.00,desc:"Comforting slow-simmered meat sauce with tomato and herbs.",modifiers:[EXTRA_SIDES]},
+  {id:"c4",name:"Salad",emoji:"🥗",items:[
+    {id:"sl1",name:"Potato Salad",price:3.50,desc:""},
+    {id:"sl2",name:"Potato Apple Salad",price:3.50,desc:""},
+    {id:"sl3",name:"Garden Salad",price:3.20,desc:""},
+    {id:"sl4",name:"Chicken Salad",price:5.40,desc:""},
   ]},
-  {id:"c5",name:"Sides & Extras",emoji:"🍟",items:[
-    {id:"s1",name:"Fries",price:0.80,desc:"Crispy golden fries.",needsKitchen:true},
-    {id:"s2",name:"Mash",price:0.80,desc:"Smooth buttery mashed potato.",needsKitchen:true},
-    {id:"s3",name:"Coleslaw",price:0.80,desc:"Creamy crunchy coleslaw — refreshing and tangy.",needsKitchen:true},
-    {id:"s4",name:"Garden Salad",price:0.80,desc:"Fresh crisp greens — clean and refreshing.",needsKitchen:true},
-    {id:"s5",name:"Rice",price:0.80,desc:"Steamed fragrant rice.",needsKitchen:true},
-    {id:"s6",name:"Egg",price:0.80,desc:"A perfectly cooked egg.",needsKitchen:true},
-    {id:"s7",name:"Extra Spaghetti Portion",price:1.50,desc:"A generous portion of al dente spaghetti.",needsKitchen:true},
-    {id:"s8",name:"Cheese Sos",price:1.20,desc:"Rich creamy cheese sauce.",needsKitchen:true},
+  {id:"c5",name:"Snacks",emoji:"🍟",items:[
+    {id:"s1",name:"Cheese Stick",price:4.80,desc:""},
+    {id:"s2",name:"Chicken Cheese Meatball (6pc)",price:4.00,desc:""},
+    {id:"s3",name:"Chicken Ham & Cheese",price:5.50,desc:""},
+    {id:"s4",name:"Triple Deck Club Sandwich",price:6.90,desc:""},
+    {id:"s5",name:"Shitake Mushroom Soup",price:2.90,desc:""},
+    {id:"s6",name:"Chicken Nugget (6pc)",price:4.00,desc:""},
+    {id:"s7",name:"Cheezy Fries",price:3.60,desc:""},
+    {id:"s8",name:"French Fries",price:2.90,desc:""},
+    {id:"s9",name:"Garlic Bread",price:2.00,desc:""},
+    {id:"s10",name:"Onion Rings",price:3.60,desc:""},
+    {id:"s11",name:"Chicken Sausage Roll (per pc)",price:1.90,desc:""},
+    {id:"s12",name:"Sandwich",price:2.50,desc:""},
+    {id:"s13",name:"Hash Brown",price:0.90,desc:""},
+    {id:"s14",name:"Potato Wedges",price:3.20,desc:""},
+    {id:"s15",name:"Mashed Potato",price:1.20,desc:""},
+    {id:"s16",name:"Mutton Gyoza (per pc)",price:1.20,desc:""},
+    {id:"s17",name:"Beef Gyoza (per pc)",price:1.20,desc:""},
+    {id:"s18",name:"Chicken Gyoza (per pc)",price:1.20,desc:""},
   ]},
-  {id:"c6",name:"Premium Add-ons",emoji:"⭐",items:[
-    {id:"a1",name:"Add Chicken Chop",price:4.00,desc:"Grilled chicken chop add-on."},
-    {id:"a2",name:"Add Chicken Cutlet",price:4.00,desc:"Crispy chicken cutlet add-on."},
-    {id:"a3",name:"Add Grilled Fish",price:4.00,desc:"Tender grilled fish add-on."},
-    {id:"a4",name:"Add Fried Fish",price:4.00,desc:"Crispy fried fish add-on."},
-    {id:"a5",name:"Take-Away Box",price:0.30,desc:"Pack it up to go — small charge applies."},
-    {id:"a6",name:"Take-Away (BYO Box)",price:0.00,desc:"Eco-friendly — bring your own box, on us."},
+  {id:"c6",name:"Add-ons",emoji:"➕",items:[
+    {id:"a1",name:"Add Butter Rice",price:0.90,desc:""},
+    {id:"a2",name:"Add Spaghetti",price:1.80,desc:""},
+    {id:"a3",name:"Add Mashed Potatoes",price:0.90,desc:""},
+    {id:"a4",name:"Add Fries",price:1.00,desc:""},
+    {id:"a5",name:"Add Eggs",price:0.80,desc:""},
   ]},
 ];
 
 
 // ── STATE ───────────────────────────────────────────────────────────────────
 // Bump version on every menu change → forces fresh load on existing devices.
-["menu_sia_v0","menu_sia_v1"].forEach(k=>localStorage.removeItem(k));
-let menu    = ls("menu_sia_v2", DEFAULT_MENU);
+["menu_sia_v0","menu_sia_v1","menu_sia_v2"].forEach(k=>localStorage.removeItem(k));
+let menu    = ls("menu_sia_v3", DEFAULT_MENU);
 // Reset all avail flags to true on load — Firebase will apply correct state
 // This ensures admin toggles always take effect even on cached phones
 menu.forEach(cat=>cat.items.forEach(item=>{ item.avail = true; }));
@@ -507,7 +544,7 @@ let modChoices = {};
 let pendingOrder = null;
 let diningOption = null; // null = not yet selected
 
-function saveMenu()  { lss("menu_sia_v2", menu); }
+function saveMenu()  { lss("menu_sia_v3", menu); }
 function saveOrders(){ /* orders saved to Firebase */ }
 
 // ── AUTH ──────────────────────────────────────────────────────────────────────
@@ -627,7 +664,7 @@ function switchCat(i){ curCat=i; renderMenu(); }
 function getItem(id){ for(const c of menu) for(const i of c.items) if(i.id===id) return i; return null; }
 
 function isAddon(id){
-  // Premium Add-ons category (c6) — chicken/fish add-ons + takeaway box
+  // Add-ons category (c6) — need a main in the cart
   const addonCat = menu.find(c=>c.id==="c6");
   return addonCat ? addonCat.items.some(i=>i.id===id) : false;
 }
@@ -645,7 +682,7 @@ function handleAdd(id){
   const item = getItem(id);
   if(!item) return;
 
-  // Premium add-ons (chicken/fish/box) require a main in cart
+  // Add-ons require a main in cart
   if(isAddon(id) && !cartHasMain()){
     toast("⚠️ Please order a main item first!", "#C4572A");
     return;
@@ -675,7 +712,7 @@ function removeFromCart(cartKey){
 }
 
 function isMain(id){
-  // Mains are categories c1 (Grill), c2 (Fried & Crispy), c3 (Ocean Catch), c4 (Pasta & K-Bowls)
+  // Mains are categories c1 (Mains), c2 (Kebab), c3 (Tacos), c4 (Salad)
   for(const cat of menu){
     if(["c1","c2","c3","c4"].includes(cat.id)){
       if(cat.items.find(i=>i.id===id)) return true;
