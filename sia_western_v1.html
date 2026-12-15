@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-database-compat.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#FAF9F7;font-family:'DM Sans',sans-serif;color:#1C1917;min-height:100vh}
@@ -94,7 +95,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
     <div class="chips">
       <span class="chip">✅ Halal</span>
       <span class="chip">📱 Self-order</span>
-      <span class="chip">💳 NETS</span>
+      <span class="chip">💳 PayNow</span>
       <span class="chip">🛍️ Self-collect</span>
     </div>
     <a class="call-strip" href="tel:90628726">📞 <span>Special order? Call <b>Gregory 9062 8726</b></span></a>
@@ -271,30 +272,27 @@ input{font-family:'DM Sans',sans-serif;outline:none}
       <!-- Amount -->
       <div style="font-size:11px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:6px">Amount to Pay</div>
       <div id="pay-amount-big" style="font-family:'Playfair Display',serif;font-size:44px;font-weight:700;color:#fff;margin-bottom:20px;line-height:1"></div>
-      <!-- QR Card (NETS Static QR) -->
+      <!-- QR Card (PayNow, amount filled in) -->
       <div style="background:#fff;border-radius:16px;padding:16px;display:inline-block;margin-bottom:16px;box-shadow:0 8px 32px rgba(0,0,0,0.3)">
-        <div style="font-size:10px;font-weight:700;color:#C4572A;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:4px">NETS QR</div>
+        <div style="font-size:10px;font-weight:700;color:#7C1A87;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:4px">PayNow QR</div>
         <div style="font-size:9px;color:#78716C;margin-bottom:10px">SIA Halal Western · Stall #15</div>
-        <div id="pay-qr-wrap" style="width:180px;height:180px;display:flex;align-items:center;justify-content:center;margin:0 auto;background:#FAFAF7;border-radius:8px;overflow:hidden">
-          <img id="nets-qr-img" src="nets-qr.png" alt="NETS QR" style="width:100%;height:100%;object-fit:contain;display:block"
-               onerror="this.style.display='none';this.parentNode.innerHTML='<div style=&quot;font-size:11px;color:#DC2626;text-align:center;padding:12px;line-height:1.5&quot;>⚠️ Upload<br><b>nets-qr.png</b><br>to GitHub repo</div>'">
-        </div>
-        <div style="background:#FEF3C7;border:1px solid #F59E0B;border-radius:8px;padding:8px 10px;margin-top:10px">
-          <div style="font-size:10px;color:#92400E;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px">⚠️ Important</div>
-          <div style="font-size:11px;color:#78350F;font-weight:600;line-height:1.4">Type the EXACT amount above when paying</div>
+        <div id="pay-qr-wrap" style="width:200px;height:200px;display:flex;align-items:center;justify-content:center;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden"></div>
+        <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:8px 10px;margin-top:10px">
+          <div style="font-size:11px;color:#166534;font-weight:700;line-height:1.4">✅ Amount is filled in for you</div>
+          <div style="font-size:11px;color:#166534;line-height:1.4;margin-top:2px">Reference: <b id="pay-ref" style="font-size:13px;letter-spacing:0.04em"></b></div>
         </div>
       </div>
       <!-- Save QR button -->
-      <button onclick="screenshotQR()" style="background:#C4572A;color:#fff;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:700;width:100%;max-width:212px;margin-bottom:16px">📸 Save QR to Phone</button>
+      <button onclick="screenshotQR()" style="background:#C4572A;color:#fff;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:700;width:100%;max-width:232px;margin-bottom:16px">📸 Save QR to Phone</button>
       <!-- Steps -->
       <div style="display:flex;flex-direction:column;gap:10px;text-align:left">
         <div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.07);border-radius:10px;padding:10px 14px">
           <span style="background:#C4572A;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">1</span>
-          <span style="font-size:15px;color:rgba(255,255,255,0.85);line-height:1.4">Open bank app → <strong style="color:#fff">Scan NETS QR</strong> on screen (or save & scan from gallery)</span>
+          <span style="font-size:15px;color:rgba(255,255,255,0.85);line-height:1.4">Tap <strong style="color:#fff">Save QR to Phone</strong> → open your bank app → Scan → pick the QR from your gallery</span>
         </div>
         <div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.07);border-radius:10px;padding:10px 14px">
           <span style="background:#C4572A;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">2</span>
-          <span style="font-size:15px;color:rgba(255,255,255,0.85);line-height:1.4">Type the <strong style="color:#FBBF24">exact amount</strong> shown above → Confirm payment</span>
+          <span style="font-size:15px;color:rgba(255,255,255,0.85);line-height:1.4">Check the amount is filled in → <strong style="color:#FBBF24">tap Pay</strong>. Screenshot the confirmation</span>
         </div>
         <div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.07);border-radius:10px;padding:10px 14px">
           <span style="background:#C4572A;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">3</span>
@@ -362,31 +360,61 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 
 <script>
 // ── DATA ────────────────────────────────────────────────────────────────────
-// NETS uses a static QR — no dynamic amount encoding needed.
-// The QR image lives at ./nets-qr.png in the GitHub repo.
+// PayNow QR (SGQR / EMVCo) made for each order, with the amount and an
+// order reference filled in, so the customer only scans and taps Pay.
+const PAYNOW_UEN  = "53155285C";
+const PAYNOW_NAME = "Olivye Airline House";   // shown in some bank apps; max 25 characters
 const STALL = "SIA Halal Western";
 const fmtQ  = n => "#" + String(n).padStart(3,"0");
 const fmtS  = n => "$" + Number(n).toFixed(2);
 
+function crc16(str){
+  let crc = 0xFFFF;
+  for(let i=0;i<str.length;i++){
+    crc ^= str.charCodeAt(i) << 8;
+    for(let j=0;j<8;j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4,"0");
+}
+function tlv(id, value){ return id + String(value.length).padStart(2,"0") + value; }
+function paynowPayload(amount, ref){
+  const d = new Date(Date.now() + 24*3600*1000);
+  const expiry = d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+  const merchant = tlv("00","SG.PAYNOW") + tlv("01","2") + tlv("02",PAYNOW_UEN) + tlv("03","0") + tlv("04",expiry);
+  let p = tlv("00","01") + tlv("01","12") + tlv("26",merchant) + tlv("52","0000") + tlv("53","702")
+        + tlv("54",Number(amount).toFixed(2)) + tlv("58","SG") + tlv("59",PAYNOW_NAME.slice(0,25))
+        + tlv("60","Singapore") + tlv("62",tlv("01",ref));
+  p += "6304";
+  return p + crc16(p);
+}
+// Short code staff can read off a bank notification, e.g. SIA-7K3P.
+function newPayRef(){
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let r = ""; for(let i=0;i<4;i++) r += chars[Math.floor(Math.random()*chars.length)];
+  return "SIA-" + r;
+}
+let _payQR = null;
+function renderPayNowQR(amount, ref){
+  const wrap = document.getElementById("pay-qr-wrap");
+  try{
+    const qr = qrcode(0, "M");
+    qr.addData(paynowPayload(amount, ref));
+    qr.make();
+    _payQR = {qr, ref};
+    wrap.innerHTML = qr.createSvgTag({cellSize:4, margin:2, scalable:true});
+    const svg = wrap.querySelector("svg"); if(svg){ svg.style.width="100%"; svg.style.height="100%"; }
+  }catch(e){
+    _payQR = null;
+    wrap.innerHTML = '<div style="font-size:12px;color:#DC2626;text-align:center;padding:12px;line-height:1.5">⚠️ QR could not load.<br>Please pay at the counter.</div>';
+  }
+}
 function screenshotQR(){
-  // For NETS static QR, just download the image file from the repo.
-  // Use fetch + blob to force a download (otherwise some browsers just open the image).
-  fetch('nets-qr.png')
-    .then(r => { if(!r.ok) throw new Error('not found'); return r.blob(); })
-    .then(blob => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'SIA-NETS-QR.png';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast("✅ QR saved! Check your Downloads or Gallery 📂", "#16A34A");
-    })
-    .catch(() => {
-      toast("⚠️ nets-qr.png not found in repo — please upload it","#DC2626");
-    });
+  if(!_payQR){ toast("⚠️ QR not ready — please pay at the counter","#DC2626"); return; }
+  const a = document.createElement("a");
+  a.href = _payQR.qr.createDataURL(8, 16);
+  a.download = "PayNow-" + _payQR.ref + ".gif";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast("✅ QR saved! Check your Downloads or Gallery 📂", "#16A34A");
 }
 function toast(msg, color){
   color = color || "#16A34A";
@@ -1048,7 +1076,7 @@ function proceedToPayment(){
   }
   if(!diningOption){ alert("Please select Dine In or Take Away first."); return; }
   const remarks = document.getElementById("order-remarks").value.trim();
-  pendingOrder = {id:uid(), items:[...cart.map(i=>({...i}))], total:cartTotal(), dining:diningOption, takeawayCharge:takeawayCharge(), remarks, createdAt:Date.now()};
+  pendingOrder = {id:uid(), payRef:newPayRef(), items:[...cart.map(i=>({...i}))], total:cartTotal(), dining:diningOption, takeawayCharge:takeawayCharge(), remarks, createdAt:Date.now()};
   closeCart();
   // Render pay modal items
   const addons = c => Object.values(c.choices||{}).flatMap(x=>Array.isArray(x)?x:[x]).filter(x=>{const n=x.name||x;return n!=="No thanks"&&n!=="None";});
@@ -1081,8 +1109,8 @@ function proceedToPayment(){
     remarksWrap.classList.add("hidden");
   }
   const amtEls = document.querySelectorAll("#pay-amount-big"); amtEls.forEach(el=>el.textContent=fmtS(pendingOrder.total));
-  // NETS static QR is loaded from nets-qr.png — no dynamic generation needed.
-  // The customer types the amount manually after scanning.
+  document.getElementById("pay-ref").textContent = pendingOrder.payRef;
+  renderPayNowQR(pendingOrder.total, pendingOrder.payRef);
   const m = document.getElementById("pay-modal");
   m.classList.remove("hidden"); m.style.display="block";
 }
@@ -1153,7 +1181,7 @@ async function confirmPayment(paymentMethod='nets'){
     cart = []; pendingOrder = null;
     closePayment();
     document.getElementById("queue-number").textContent = fmtQ(queueNo);
-    document.getElementById("queue-dining").textContent = o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In";
+    document.getElementById("queue-dining").textContent = (o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In") + (o.paymentMethod!=="cash" && o.payRef ? " · PayNow ref " + o.payRef : "");
     updateStatusUI("paid");
     startTrackingOrder(o.id);
     saveActiveOrder(o);
@@ -1279,7 +1307,7 @@ function reopenQueueForOrder(orderId){
     const trackBar = document.getElementById("order-tracking-bar");
     if(trackBar) trackBar.style.display="";
     document.getElementById("queue-number").textContent = String(o.queueNo).padStart(2,"0");
-    document.getElementById("queue-dining").textContent = o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In";
+    document.getElementById("queue-dining").textContent = (o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In") + (o.paymentMethod!=="cash" && o.payRef ? " · PayNow ref " + o.payRef : "");
     updateStatusUI(o.status);
     startTrackingOrder(orderId);
     const m = document.getElementById("queue-modal");
@@ -1387,7 +1415,7 @@ function renderKitchen(){
             <div style="font-family:'Playfair Display',serif;font-size:36px;font-weight:700;color:${isTakeAway?"#B45309":st.color};line-height:1">${fmtQ(order.queueNo)}</div>
             ${order.paymentMethod==="cash"?`<div style="background:#EFF6FF;color:#1E40AF;border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700">💵 CASH</div>`:""}
           </div>
-          <div style="font-size:11px;color:#78716C;margin-top:4px">${tme(order.createdAt)}</div>
+          <div style="font-size:11px;color:#78716C;margin-top:4px">${tme(order.createdAt)}${order.payRef&&order.paymentMethod!=="cash"?` · <b style="color:#7C1A87">${order.payRef}</b>`:""}</div>
           ${isTakeAway
             ? `<div style="margin-top:6px;display:inline-block;background:#D97706;color:#fff;border-radius:10px;padding:6px 16px;font-size:16px;font-weight:800;letter-spacing:0.05em">🥡 TAKE AWAY</div>`
             : `<div style="margin-top:6px;display:inline-block;background:#F0FDF4;color:#166534;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700">🍽️ Dine In</div>`
