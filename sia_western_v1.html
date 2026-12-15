@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-database-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#FAF9F7;font-family:'DM Sans',sans-serif;color:#1C1917;min-height:100vh}
@@ -548,12 +549,15 @@ function saveMenu()  { lss("menu_sia_v3", menu); }
 function saveOrders(){ /* orders saved to Firebase */ }
 
 // ── AUTH ──────────────────────────────────────────────────────────────────────
-const STAFF_PWD = "123456789";
+// Staff sign in with a Firebase account (Authentication → Email/Password in the
+// sia-western-pos project). The password lives in Firebase, not in this page,
+// and the sign-in token is what lets the reports sheet accept rows.
+const STAFF_EMAIL = "staff@sia-western-pos.local";
 let _pendingView = null;
 let _authed = false;
 
 function authView(v){
-  if(_authed){ showView(v); return; }
+  if(_authed || firebase.auth().currentUser){ _authed = true; showView(v); return; }
   _pendingView = v;
   document.getElementById("pwd-input").value = "";
   document.getElementById("pwd-error").textContent = "";
@@ -564,15 +568,35 @@ function authView(v){
 
 function checkPwd(){
   const val = document.getElementById("pwd-input").value;
-  if(val === STAFF_PWD){
-    _authed = true;
-    closePwd();
-    if(_pendingView){ showView(_pendingView); _pendingView=null; }
-  } else {
-    document.getElementById("pwd-error").textContent = "Incorrect password. Try again.";
-    document.getElementById("pwd-input").value = "";
-    document.getElementById("pwd-input").focus();
+  const err = document.getElementById("pwd-error");
+  if(!val){ return; }
+  err.textContent = "Checking…";
+  firebase.auth().signInWithEmailAndPassword(STAFF_EMAIL, val).then(
+    ()=>{
+      _authed = true;
+      err.textContent = "";
+      closePwd();
+      if(_pendingView){ showView(_pendingView); _pendingView=null; }
+    },
+    e=>{
+      err.textContent = signInErrorText(e);
+      document.getElementById("pwd-input").value = "";
+      document.getElementById("pwd-input").focus();
+    }
+  );
+}
+
+// A wrong password and a dead connection look the same to staff mid-service.
+function signInErrorText(e){
+  const code = e && e.code;
+  if(code === "auth/network-request-failed") return "No internet. Check the connection and try again.";
+  if(code === "auth/too-many-requests")      return "Too many attempts. Wait a minute, then try again.";
+  if(code === "auth/user-disabled")          return "This staff account is disabled.";
+  if(code === "auth/invalid-credential" || code === "auth/wrong-password" ||
+     code === "auth/user-not-found"      || code === "auth/invalid-email"){
+    return "Incorrect password. Try again.";
   }
+  return "Sign-in failed: " + (code || (e && e.message) || e);
 }
 
 function closePwd(){
@@ -1066,7 +1090,7 @@ async function confirmPayment(paymentMethod='nets'){
         top4:topItems[3]||"", top5:topItems[4]||"",
         note: "Snacks order"
       };
-      fetch(SHEETS_URL, {method:"POST", body:JSON.stringify(snacksData)}).catch(()=>{});
+      postToSheets(snacksData).catch(()=>{});
     } catch(e){}
     cart = []; pendingOrder = null;
     closePayment();
@@ -1628,6 +1652,19 @@ function renderReports(){
 // Google Sheets → Extensions → Apps Script → Deploy → New deployment → Web app
 const SHEETS_URL = "REPLACE_WITH_SIA_APPS_SCRIPT_WEB_APP_URL";
 
+// Every row sent to the reports sheet carries the staff sign-in token;
+// the Apps Script refuses rows without a valid one.
+function postToSheets(payload){
+  const user = firebase.auth().currentUser;
+  if(!user) return Promise.reject(new Error("Staff not signed in"));
+  return user.getIdToken().then(idToken=>
+    fetch(SHEETS_URL, {method:"POST", body:JSON.stringify({...payload, idToken})})
+  ).then(r=>r.json()).then(res=>{
+    if(!res || res.status!=="ok") throw new Error((res && (res.message||res.status)) || "Sheet refused the row");
+    return res;
+  });
+}
+
 function renderStallStatus(){
   const isOpen = ls("stall_open_sia", true);
   const reopenDate = ls("stall_reopen_sia", "");
@@ -1889,14 +1926,14 @@ function saveDailyToSheets(){
   };
 
   // Save daily sales first, then save all payouts
-  fetch(SHEETS_URL, {method:"POST", body:JSON.stringify(data)})
+  postToSheets(data)
     .then(()=>{
       // Now save all payouts
       const payouts = ls("payouts_sia",[]);
       if(payouts.length){
         const payoutPromises = payouts.map(p=>{
           const pd = {type:"payout", date:p.date, supplier:p.supplier, item:p.item, amount:p.amount, notes:p.notes||""};
-          return fetch(SHEETS_URL, {method:"POST", body:JSON.stringify(pd)});
+          return postToSheets(pd);
         });
         return Promise.all(payoutPromises);
       }
@@ -1905,17 +1942,17 @@ function saveDailyToSheets(){
       toast("✅ Sales & Payouts saved to Google Sheets!");
       if(btn){ btn.disabled=false; btn.textContent="✅ Saved!"; btn.style.background="#16A34A"; }
     })
-    .catch(()=>{
-      toast("❌ Failed to connect. Check internet.","#DC2626");
+    .catch(e=>{
+      toast("❌ Not saved: "+(e && e.message ? e.message : "check internet"),"#DC2626");
       if(btn){ btn.disabled=false; btn.textContent="📊 Save to Sheets"; btn.style.background="#0F9D58"; }
     });
 }
 
 function savePayoutToSheets(p){
   const data = {type:"payout", date:p.date, supplier:p.supplier, item:p.item, amount:p.amount, notes:p.notes||""};
-  fetch(SHEETS_URL, {method:"POST", body:JSON.stringify(data)})
+  postToSheets(data)
     .then(()=>{ toast("✅ Payout saved to Google Sheets!"); })
-    .catch(()=>toast("❌ Failed to connect.","#DC2626"));
+    .catch(e=>toast("❌ Payout not saved: "+(e && e.message ? e.message : "check internet"),"#DC2626"));
 }
 
 function sendWhatsApp(){
@@ -2478,6 +2515,8 @@ const FB_CONFIG = {
   appId:             "1:654446517047:web:cec6757863af447850d8b2"
 };
 firebase.initializeApp(FB_CONFIG);
+// Sign-in lasts until this browser tab closes, as the old password did.
+firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 const db = firebase.database();
 const ordersRef = db.ref("orders");
 
