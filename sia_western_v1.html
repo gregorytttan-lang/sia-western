@@ -1215,11 +1215,7 @@ async function confirmPayment(paymentMethod='nets'){
     </div>`;
   document.getElementById("queue-order-summary").innerHTML = summaryHtml;
 
-  const cashNotice = document.getElementById("cash-notice");
-  if(paymentMethod==="cash"){ cashNotice.classList.remove("hidden"); }
-  else { cashNotice.classList.add("hidden"); }
-  const shotNotice = document.getElementById("shot-notice");
-  if(shotNotice) shotNotice.classList.toggle("hidden", paymentMethod==="cash");
+  setPayNotices(paymentMethod);
   const m = document.getElementById("queue-modal");
   m.classList.remove("hidden"); m.style.display="flex";
   renderMenu();
@@ -1300,6 +1296,14 @@ function closeRecoveryModal(){
   m.classList.add("hidden"); m.style.display="none";
 }
 
+// Cash orders: big "pay cash at counter" message, no bank-screenshot line.
+function setPayNotices(paymentMethod){
+  const isCash = paymentMethod==="cash";
+  const c = document.getElementById("cash-notice"), sh = document.getElementById("shot-notice");
+  if(c) c.classList.toggle("hidden", !isCash);
+  if(sh) sh.classList.toggle("hidden", isCash);
+}
+
 function reopenQueueForOrder(orderId){
   // Re-open queue modal for a specific order
   ordersRef.child(orderId).once("value", snap=>{
@@ -1316,6 +1320,7 @@ function reopenQueueForOrder(orderId){
     if(trackBar) trackBar.style.display="";
     document.getElementById("queue-number").textContent = String(o.queueNo).padStart(2,"0");
     document.getElementById("queue-dining").textContent = (o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In") + (o.paymentMethod!=="cash" && o.payRef ? " · PayNow ref " + o.payRef : "");
+    setPayNotices(o.paymentMethod);
     updateStatusUI(o.status);
     startTrackingOrder(orderId);
     const m = document.getElementById("queue-modal");
