@@ -1448,7 +1448,7 @@ function renderKitchen(){
       </div>
       <div style="padding:8px 14px;background:#FEF2F2;border-top:1px solid #FECACA;display:flex;align-items:center;gap:8px">
         <span style="font-size:16px">🧾</span>
-        <span style="font-size:13px;color:#991B1B;font-weight:600">Check NETS confirmation before serving</span>
+        <span style="font-size:13px;color:#991B1B;font-weight:600">Check PayNow screenshot${order.payRef?" (ref "+order.payRef+")":""} before serving</span>
       </div>
     </div>`;
   }).join("");
@@ -1576,7 +1576,7 @@ function renderReports(){
     <!-- NETS / Cash split all time -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
       <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:12px;padding:14px">
-        <div style="font-size:10px;color:#166534;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px">✅ NETS (All-time)</div>
+        <div style="font-size:10px;color:#166534;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px">✅ PayNow (All-time)</div>
         <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#16A34A">${fmtS(allNets)}</div>
       </div>
       <div style="background:#EFF6FF;border:1px solid #93C5FD;border-radius:12px;padding:14px">
@@ -1601,7 +1601,7 @@ function renderReports(){
             <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#16A34A">${todayOrders.length}</div>
           </div>
           <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:10px;padding:12px;text-align:center">
-            <div style="font-size:10px;color:#166534;margin-bottom:4px">✅ NETS</div>
+            <div style="font-size:10px;color:#166534;margin-bottom:4px">✅ PayNow</div>
             <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#16A34A">${fmtS(todayNets)}</div>
           </div>
           <div style="background:#EFF6FF;border:1px solid #93C5FD;border-radius:10px;padding:12px;text-align:center">
@@ -2050,7 +2050,7 @@ function sendWhatsApp(){
   msg += "─────────────────────\n";
   msg += "📦 Total Orders: *" + todayOrders.length + "*\n";
   msg += "💰 Total Revenue: *" + fmtS(todayRev) + "*\n";
-  msg += "✅ NETS: *" + fmtS(todayNets) + "*\n";
+  msg += "✅ PayNow: *" + fmtS(todayNets) + "*\n";
   msg += "💵 Cash: *" + fmtS(todayCashAmt) + "*\n";
   msg += "🍽️ Dine In: " + dineIn + "  🥡 Take Away: " + takeAway + "\n";
   msg += "─────────────────────\n";
@@ -2320,7 +2320,7 @@ function thermerPrint(o){
     // Build JSON print data for Thermer Browser Print API
     const addons = c => Object.values(c.choices||{}).flatMap(x=>Array.isArray(x)?x:[x]).filter(x=>{const n=x.name||x;return n!=="No thanks"&&n!=="None";}).map(x=>x.name||x);
     const dining = o.dining==="takeaway" ? "TAKE AWAY" : "DINE IN";
-    const payLabel = o.paymentMethod==="cash" ? "CASH" : "NETS";
+    const payLabel = o.paymentMethod==="cash" ? "CASH" : "PAYNOW";
     const dt = new Date(o.createdAt).toLocaleString("en-SG");
 
     const items = [];
@@ -2332,6 +2332,7 @@ function thermerPrint(o){
 
     // NETS / Cash — biggest
     items.push({type:0, content:payLabel, bold:1, align:1, format:2});
+    if(o.paymentMethod!=="cash" && o.payRef) items.push({type:0, content:"Ref: "+o.payRef, bold:1, align:1, format:0});
     items.push({type:0, content:"--------------------------------", bold:0, align:0, format:0});
 
     // Queue number — biggest
@@ -2436,7 +2437,7 @@ function buildTicketText(o){
 
   const dining   = o.dining==="takeaway" ? "TAKE AWAY" : "DINE IN";
   const dt       = new Date(o.createdAt).toLocaleString("en-SG");
-  const payLabel = o.paymentMethod==="cash" ? "CASH" : "NETS";
+  const payLabel = o.paymentMethod==="cash" ? "CASH" : "PAYNOW";
 
   let t = "";
 
@@ -2454,6 +2455,7 @@ function buildTicketText(o){
   t += ALIGN_C + DOUBLE_HW + BOLD_ON;
   t += payLabel + LF;
   t += NORMAL + BOLD_OFF;
+  if(o.paymentMethod!=="cash" && o.payRef){ t += ALIGN_C + BOLD_ON + "Ref: " + o.payRef + LF + BOLD_OFF; }
   t += "------------------------------------------------" + LF;
 
   // Queue number + Dining on same line
