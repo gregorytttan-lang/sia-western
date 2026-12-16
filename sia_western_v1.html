@@ -2847,6 +2847,55 @@ renderMenu();
 updateKitchenBadge();
 // Init recovery banner
 updateRecoveryBanner();
+// ── Auto-update: reload when a new version of this page is published ──
+(function(){
+  const CHECK_MS = 60*1000;
+  let baseline = null, updateReady = false;
+  function hash(t){ let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return h; }
+  async function fetchHash(){
+    const u = location.href.split("#")[0].split("?")[0] + "?v=" + Date.now();
+    const r = await fetch(u, {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return hash(await r.text());
+  }
+  function isSafe(){
+    if(cart.length || pendingOrder) return false;
+    for(const id of ["cart-modal","pay-modal","queue-modal","mod-modal","recovery-modal"]){
+      const el=document.getElementById(id); if(el && !el.classList.contains("hidden")) return false;
+    }
+    const a=document.activeElement;
+    if(a && (a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")) return false;
+    return true;
+  }
+  function tryReload(){
+    if(updateReady && isSafe()){
+      try{ toast("🔄 Updating to the latest version...","#C4572A"); }catch(e){}
+      try{ const v=["kitchen","admin"].find(x=>{const el=document.getElementById("view-"+x);return el&&!el.classList.contains("hidden");}); if(v) sessionStorage.setItem("resume_view",v); }catch(e){}
+      setTimeout(()=>location.reload(), 1500);
+      updateReady = false;
+    }
+  }
+  async function check(){
+    try{
+      const h = await fetchHash();
+      if(baseline===null){ baseline=h; return; }
+      if(h!==baseline) updateReady = true;
+    }catch(e){}
+    tryReload();
+  }
+  // After an update, put staff back on the page they were using
+  try{
+    const rv = sessionStorage.getItem("resume_view");
+    if(rv){
+      sessionStorage.removeItem("resume_view");
+      const off = firebase.auth().onAuthStateChanged(u=>{ if(u){ _authed=true; showView(rv); } off(); });
+    }
+  }catch(e){}
+  check();
+  setInterval(check, CHECK_MS);
+  setInterval(tryReload, 10*1000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) check(); });
+})();
 </script>
 <!-- Password Modal -->
 <div id="pwd-modal" class="hidden" style="position:fixed;inset:0;z-index:999;background:rgba(28,25,23,0.7);display:flex;align-items:center;justify-content:center;padding:24px">
