@@ -241,7 +241,11 @@ input{font-family:'DM Sans',sans-serif;outline:none}
         <div style="font-size:12px;color:#78716C">Total</div>
         <div class="serif" id="cart-total-display" style="font-size:24px;font-weight:700;color:#C4572A"></div>
       </div>
-      <button onclick="proceedToPayment()" id="pay-now-btn" style="background:#D4CFC8;color:#fff;border-radius:14px;padding:16px 28px;font-size:15px;font-weight:600;cursor:not-allowed;opacity:0.6" disabled>Pay Now →</button>
+    </div>
+    <div style="font-size:12px;color:#78716C;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:14px 0 8px 2px">Choose how to pay</div>
+    <div style="display:flex;gap:10px">
+      <button onclick="proceedToPayment()" id="pay-now-btn" class="pay-choice" style="flex:1;background:#D4CFC8;color:#fff;border-radius:14px;padding:14px 8px;font-size:16px;font-weight:700;cursor:not-allowed;opacity:0.6" disabled>📱 PayNow →</button>
+      <button onclick="payCashFromCart()" id="pay-cash-cart-btn" class="pay-choice" style="flex:1;background:#D4CFC8;color:#1C1917;border-radius:14px;padding:14px 8px;font-size:16px;font-weight:800;cursor:not-allowed;opacity:0.6" disabled>💵 Cash at Counter</button>
     </div>
   </div>
 </div>
@@ -868,9 +872,7 @@ function setDining(opt){
     di.style.background="#fff"; di.style.color="#78716C"; di.style.border="2px solid #E5E0D8"; di.style.fontWeight="400";
   }
   // Enable Pay Now button
-  const btn = document.getElementById("pay-now-btn");
-  btn.disabled = false;
-  btn.style.background="#C4572A"; btn.style.cursor="pointer"; btn.style.opacity="1";
+  setPayChoices(true);
   // Update total display
   document.getElementById("cart-total-display").textContent = fmtS(cartTotal());
 }
@@ -1035,11 +1037,11 @@ function openCart(){
     if(isSnacksOnly()){
       dw.style.display="none";
       diningOption="dinein";
-      if(payBtn){ payBtn.disabled=false; payBtn.style.background="#C4572A"; payBtn.style.cursor="pointer"; payBtn.style.opacity="1"; }
+      setPayChoices(true);
     } else {
       dw.style.display="";
       // Reset pay button for normal orders - requires dining selection
-      if(payBtn){ payBtn.disabled=true; payBtn.style.background="#D4CFC8"; payBtn.style.cursor="not-allowed"; payBtn.style.opacity="0.6"; }
+      setPayChoices(false);
     }
   }
   const m = document.getElementById("cart-modal");
@@ -1082,6 +1084,15 @@ function renderCartModal(){
 }
 
 // ── PAYMENT ──────────────────────────────────────────────────────────────────
+function setPayChoices(on){
+  const pn = document.getElementById("pay-now-btn"), pc = document.getElementById("pay-cash-cart-btn");
+  [[pn,"#C4572A"],[pc,"#F59E0B"]].forEach(([b,col])=>{ if(!b) return;
+    b.disabled=!on; b.style.background=on?col:"#D4CFC8"; b.style.cursor=on?"pointer":"not-allowed"; b.style.opacity=on?"1":"0.6"; });
+}
+function payCashFromCart(){
+  proceedToPayment();
+  if(pendingOrder){ const b=document.getElementById("btn-cash"); if(b && !b.disabled) b.click(); }
+}
 function proceedToPayment(){
   if(!cart.length) return;
   // Skip dining option for snacks-only orders
