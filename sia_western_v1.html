@@ -18,7 +18,10 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 ::-webkit-scrollbar-thumb{background:#D4CFC8;border-radius:2px}
 .serif{font-family:'Playfair Display',serif}
 .hidden{display:none!important}
-.overlay{position:fixed;inset:0;z-index:500;overflow-y:auto}
+.overlay{position:fixed;inset:0;z-index:500;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* iPhone: bottom sheets sized to the visible screen (not behind Safari's toolbar) and scrollable */
+.sheet{max-height:85vh;max-height:85dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important}
+body.modal-open{overflow:hidden}
 /* ── Ordering page ── */
 :root{--brand:#C4572A;--brand-dark:#A4441D;--brand-soft:#FBEDE6;--ink:#1C1917;--muted:#78716C;--line:#ECE7E0;--paper:#FAF9F7}
 .hero{background:linear-gradient(160deg,#C4572A 0%,#9A3B18 100%);color:#fff;padding:18px 18px 16px;position:relative;overflow:hidden}
@@ -181,7 +184,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 <!-- MODALS -->
 <!-- Modifier Modal -->
 <div id="mod-modal" class="hidden overlay" style="background:rgba(28,25,23,0.6);display:flex;align-items:flex-end">
-  <div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
+  <div class="sheet" style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
     <div style="width:40px;height:4px;background:#E5E0D8;border-radius:2px;margin:0 auto 20px"></div>
     <div id="mod-title" class="serif" style="font-size:20px;font-weight:700;margin-bottom:4px"></div>
     <div id="mod-price" style="font-size:15px;color:#C4572A;font-weight:600;margin-bottom:20px"></div>
@@ -193,7 +196,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 
 <!-- Recovery List Modal -->
 <div id="recovery-modal" class="hidden overlay" style="background:rgba(28,25,23,0.6);display:flex;align-items:flex-end">
-  <div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
+  <div class="sheet" style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
     <div style="width:40px;height:4px;background:#E5E0D8;border-radius:2px;margin:0 auto 20px"></div>
     <div style="font-size:18px;font-weight:700;color:#1C1917;margin-bottom:4px;">📋 Your Active Orders</div>
     <div style="font-size:12px;color:#78716C;margin-bottom:20px;">Tap an order to see its status</div>
@@ -204,7 +207,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 
 <!-- Cart Modal -->
 <div id="cart-modal" class="hidden overlay" style="background:rgba(28,25,23,0.5);display:flex;align-items:flex-end">
-  <div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
+  <div class="sheet" style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
     <div style="width:40px;height:4px;background:#E5E0D8;border-radius:2px;margin:0 auto 20px"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div class="serif" style="font-size:20px;font-weight:700">Your Order</div>
@@ -310,7 +313,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
 </div>
 
 <!-- Queue Modal -->
-<div id="queue-modal" class="hidden overlay" style="background:#1C1917;display:flex;flex-direction:column;padding:0;overflow:hidden">
+<div id="queue-modal" class="hidden overlay" style="background:#1C1917;display:flex;flex-direction:column;padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch">
 
   <!-- Header -->
   <div style="background:#1C1917;padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.1)">
@@ -345,7 +348,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
   </div>
 
   <!-- Order Summary -->
-  <div id="queue-order-summary" style="background:#1C1917;padding:16px 20px;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch"></div>
+  <div id="queue-order-summary" style="background:#1C1917;padding:16px 20px;flex:1 0 auto"></div>
 
   <!-- Screenshot notice -->
   <div id="shot-notice" style="background:#2D2116;padding:12px 20px;border-top:1px solid rgba(255,255,255,0.08)">
@@ -2909,6 +2912,14 @@ updateRecoveryBanner();
   setInterval(check, CHECK_MS);
   setInterval(tryReload, 10*1000);
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) check(); });
+})();
+// Stop the page behind a popup from scrolling instead of the popup (iPhone)
+(function(){
+  const ids=["cart-modal","pay-modal","queue-modal","mod-modal","recovery-modal"];
+  const sync=()=>document.body.classList.toggle("modal-open", ids.some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains("hidden");}));
+  const mo=new MutationObserver(sync);
+  ids.forEach(id=>{const el=document.getElementById(id); if(el) mo.observe(el,{attributes:true,attributeFilter:["class","style"]});});
+  sync();
 })();
 </script>
 <!-- Password Modal -->
