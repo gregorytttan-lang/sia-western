@@ -1297,10 +1297,19 @@ function closeRecoveryModal(){
 }
 
 // Cash orders: big "pay cash at counter" message, no bank-screenshot line.
-function setPayNotices(paymentMethod){
+function setPayNotices(paymentMethod, cashCollected){
   const isCash = paymentMethod==="cash";
   const c = document.getElementById("cash-notice"), sh = document.getElementById("shot-notice");
-  if(c) c.classList.toggle("hidden", !isCash);
+  if(c){
+    c.classList.toggle("hidden", !isCash);
+    if(isCash && cashCollected){
+      c.textContent = "✅ Paid — thank you!";
+      c.style.background = "#16A34A"; c.style.color = "#fff"; c.style.borderBottomColor = "#166534";
+    } else {
+      c.textContent = "💵 Please pay cash at the counter and show this screen";
+      c.style.background = "#fff"; c.style.color = "#1C1917"; c.style.borderBottomColor = "#1C1917";
+    }
+  }
   if(sh) sh.classList.toggle("hidden", isCash);
 }
 
@@ -1320,7 +1329,7 @@ function reopenQueueForOrder(orderId){
     if(trackBar) trackBar.style.display="";
     document.getElementById("queue-number").textContent = String(o.queueNo).padStart(2,"0");
     document.getElementById("queue-dining").textContent = (o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In") + (o.paymentMethod!=="cash" && o.payRef ? " · PayNow ref " + o.payRef : "");
-    setPayNotices(o.paymentMethod);
+    setPayNotices(o.paymentMethod, o.cashCollected);
     updateStatusUI(o.status);
     startTrackingOrder(orderId);
     const m = document.getElementById("queue-modal");
@@ -1459,10 +1468,19 @@ function renderKitchen(){
         <button onclick="printTicket(orders.find(x=>x.id==='${order.id}'))" style="padding:11px 20px;font-size:22px;background:#F5F3F0;color:#1C1917;border:1px solid #E5E0D8;border-radius:9px">🖨️</button>
         ${order.status!=="cancelled"?`<button onclick="confirmCancelOrder('${order.id}')" style="padding:11px 16px;font-size:14px;font-weight:700;background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;border-radius:9px">✕ Cancel</button>`:""}
       </div>
-      <div style="padding:8px 14px;background:#FEF2F2;border-top:1px solid #FECACA;display:flex;align-items:center;gap:8px">
-        <span style="font-size:16px">🧾</span>
-        <span style="font-size:13px;color:#991B1B;font-weight:600">Check PayNow screenshot${order.payRef?" (ref "+order.payRef+")":""} before serving</span>
-      </div>
+      ${order.paymentMethod==="cash"
+        ? (order.cashCollected
+            ? `<div style="padding:10px 14px;background:#F0FDF4;border-top:1px solid #86EFAC;display:flex;align-items:center;justify-content:space-between;gap:8px">
+                 <span style="font-size:15px;color:#166534;font-weight:700">✅ Cash received ${fmtS(order.total)}${order.cashCollectedAt?" · "+tme(order.cashCollectedAt):""}</span>
+                 <button onclick="setCashCollected('${order.id}',false)" style="background:none;border:none;color:#78716C;font-size:12px;text-decoration:underline;padding:4px">Undo</button>
+               </div>`
+            : `<div style="padding:10px 14px;background:#FFFBEB;border-top:1px solid #FDE68A">
+                 <button onclick="setCashCollected('${order.id}',true)" style="width:100%;padding:13px;font-size:17px;font-weight:800;background:#F59E0B;color:#1C1917;border:none;border-radius:10px">💵 Cash Collected — ${fmtS(order.total)}</button>
+               </div>`)
+        : `<div style="padding:8px 14px;background:#FEF2F2;border-top:1px solid #FECACA;display:flex;align-items:center;gap:8px">
+             <span style="font-size:16px">🧾</span>
+             <span style="font-size:13px;color:#991B1B;font-weight:600">Check PayNow screenshot${order.payRef?" (ref "+order.payRef+")":""} before serving</span>
+           </div>`}
     </div>`;
   }).join("");
 }
@@ -1945,7 +1963,8 @@ function startTrackingOrder(orderId){
     const qEl = document.getElementById("queue-number");
     const dEl = document.getElementById("queue-dining");
     if(qEl && o.queueNo) qEl.textContent = fmtQ(o.queueNo);
-    if(dEl) dEl.textContent = o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In";
+    if(dEl) dEl.textContent = (o.dining==="takeaway" ? "🥡 Take Away" : "🍽️ Dine In") + (o.paymentMethod!=="cash" && o.payRef ? " · PayNow ref " + o.payRef : "");
+    setPayNotices(o.paymentMethod, o.cashCollected);
     updateStatusUI(o.status);
   });
 }
@@ -2647,6 +2666,14 @@ function saveOrderToFB(order){
 }
 
 // Update order status in Firebase
+function setCashCollected(id, yes){
+  const o = orders.find(x=>x.id===id);
+  if(o){ o.cashCollected = !!yes; o.cashCollectedAt = yes ? Date.now() : null; }
+  ordersRef.child(id).update({cashCollected: !!yes, cashCollectedAt: yes ? Date.now() : null});
+  renderKitchen();
+  if(yes) toast("💵 Cash collected" + (o ? " — " + fmtQ(o.queueNo) : ""), "#16A34A");
+}
+
 function updOrderFB(id, status){
   ordersRef.child(id).update({status: status, ...(status==="collected"?{collectedAt:Date.now()}:{})});
 }
