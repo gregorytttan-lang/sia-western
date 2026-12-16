@@ -264,6 +264,20 @@ input{font-family:'DM Sans',sans-serif;outline:none}
         <div id="pay-remarks-text" style="font-size:13px;color:#78350F"></div>
       </div>
     </div>
+    <!-- Payment choice -->
+    <div style="font-size:12px;color:#78716C;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 8px 2px">Choose how to pay</div>
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <div style="flex:1;background:#1C1917;color:#fff;border-radius:14px;padding:14px 10px;text-align:center">
+        <div style="font-size:24px">📱</div>
+        <div style="font-size:16px;font-weight:700;margin-top:2px">PayNow</div>
+        <div style="font-size:12px;opacity:.75;margin-top:2px">Scan the QR below</div>
+      </div>
+      <button onclick="document.getElementById('btn-cash').click()" style="flex:1;background:#F59E0B;color:#1C1917;border:none;border-radius:14px;padding:14px 10px;text-align:center;box-shadow:0 4px 14px rgba(245,158,11,.35)">
+        <div style="font-size:24px">💵</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px">Cash</div>
+        <div style="font-size:12px;font-weight:600;margin-top:2px">Tap here, pay at counter</div>
+      </button>
+    </div>
     <!-- Payment QR Section -->
     <div style="background:linear-gradient(135deg,#1C1917 0%,#3D2B1F 100%);border-radius:20px;padding:24px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden">
       <!-- Decorative circles -->
@@ -306,7 +320,7 @@ input{font-family:'DM Sans',sans-serif;outline:none}
       <div style="font-size:13px;color:#991B1B;font-weight:500;line-height:1.5">Screenshot your bank payment confirmation — show it when collecting your food</div>
     </div>
     <button id="btn-nets" onclick="confirmPayment('nets')" style="background:#16A34A;color:#fff;border-radius:14px;padding:18px;font-size:17px;font-weight:600;width:100%;margin-bottom:12px">✅ I Have Paid — Get Queue Number</button>
-    <button id="btn-cash" onclick="confirmPayment('cash')" style="background:#2563EB;color:#fff;border-radius:14px;padding:18px;font-size:17px;font-weight:600;width:100%;margin-bottom:12px">💵 Pay by Cash at Counter</button>
+    <button id="btn-cash" onclick="confirmPayment('cash')" style="background:#F59E0B;color:#1C1917;border-radius:14px;padding:18px;font-size:18px;font-weight:800;width:100%;margin-bottom:12px">💵 Pay by Cash at Counter</button>
     <button onclick="closePayment()" style="background:transparent;color:#78716C;border:1px solid #E5E0D8;border-radius:10px;padding:10px;font-size:13px;width:100%">← Back to Menu</button>
   </div>
 </div>
@@ -1123,7 +1137,7 @@ function closePayment(){
   const bp = document.getElementById("btn-nets");
   const bc = document.getElementById("btn-cash");
   if(bp){ bp.textContent="✅ I Have Paid — Get Queue Number"; bp.disabled=false; bp.style.opacity="1"; bp.style.background="#16A34A"; }
-  if(bc){ bc.textContent="💵 Pay by Cash at Counter"; bc.disabled=false; bc.style.opacity="1"; bc.style.background="#2563EB"; }
+  if(bc){ bc.textContent="💵 Pay by Cash at Counter"; bc.disabled=false; bc.style.opacity="1"; bc.style.background="#F59E0B"; }
 }
 
 async function confirmPayment(paymentMethod='nets'){
