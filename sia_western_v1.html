@@ -32,6 +32,20 @@ body.modal-open{overflow:hidden}
 .chip{background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;white-space:nowrap}
 .call-strip{display:flex;align-items:center;gap:8px;margin-top:12px;background:#fff;color:var(--ink);border-radius:12px;padding:9px 12px;font-size:12.5px;text-decoration:none}
 .call-strip b{color:var(--brand)}
+.howto-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700}
+#welcome{position:fixed;inset:0;z-index:600;background:#FAF9F7;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#welcome .wl-top{background:linear-gradient(160deg,#C4572A 0%,#9A3B18 100%);color:#fff;padding:28px 22px 26px}
+#welcome .wl-new{display:inline-block;background:#fff;color:#9A3B18;font-size:11px;font-weight:800;letter-spacing:.14em;border-radius:999px;padding:4px 10px}
+#welcome h1{font-family:'Playfair Display',serif;font-size:32px;line-height:1.05;margin-top:12px}
+#welcome .wl-top p{font-size:15px;opacity:.92;margin-top:8px;line-height:1.4}
+#welcome .wl-steps{padding:20px 18px 8px;display:flex;flex-direction:column;gap:12px}
+#welcome .wl-step{display:flex;gap:14px;background:#fff;border:1px solid #E5E0D8;border-radius:14px;padding:14px}
+#welcome .wl-n{flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#1C1917;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+#welcome .wl-t{font-weight:800;font-size:16px;color:#1C1917}
+#welcome .wl-d{font-size:14px;color:#57534E;line-height:1.45;margin-top:3px}
+#welcome .wl-d b{color:#1C1917}
+#welcome .wl-foot{position:sticky;bottom:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,#FAF9F7 70%,rgba(250,249,247,0))}
+#welcome .wl-go{width:100%;background:#1C1917;color:#fff;border-radius:14px;padding:17px;font-size:17px;font-weight:800}
 .cat-bar{position:sticky;top:48px;z-index:90;background:rgba(250,249,247,0.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 #cat-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 14px}
 #cat-tabs::-webkit-scrollbar{display:none}
@@ -95,6 +109,7 @@ body.modal-open{overflow:hidden}
   <div class="hero">
     <div class="hero-title">SIA Halal Western</div>
     <div class="hero-sub">SIA Airline House · Stall #15</div>
+    <button class="howto-link" onclick="showWelcome()">ℹ️ How to order</button>
     <a class="call-strip" href="tel:90628726">📞 <span>Special order? Call <b>Gregory 9062 8726</b></span></a>
   </div>
   <div class="cat-bar"><div id="cat-tabs"></div></div>
@@ -673,6 +688,7 @@ function showView(v){
   });
   if(v==="kitchen") renderKitchen();
   if(v==="admin")   renderAdmin();
+  if(v!=="menu"){ const w=document.getElementById("welcome"); if(w) w.classList.add("hidden"); }
 }
 
 // ── MENU ────────────────────────────────────────────────────────────────────
@@ -2921,8 +2937,36 @@ updateRecoveryBanner();
   ids.forEach(id=>{const el=document.getElementById(id); if(el) mo.observe(el,{attributes:true,attributeFilter:["class","style"]});});
   sync();
 })();
+// First-time welcome: how to order (shown once per phone; reopen via "How to order")
+function showWelcome(){ const w=document.getElementById("welcome"); if(w){ w.classList.remove("hidden"); w.scrollTop=0; } }
+function closeWelcome(){ const w=document.getElementById("welcome"); if(w) w.classList.add("hidden"); lss("welcome_seen_sia", true); }
+document.addEventListener("DOMContentLoaded", function(){
+  try{
+    if(ls("welcome_seen_sia", false)) return;
+    if(sessionStorage.getItem("resume_view")) return;          // staff screen coming back after an update
+    const q=document.getElementById("queue-modal");
+    if(q && !q.classList.contains("hidden")) return;           // customer already has an order open
+    if(!document.getElementById("view-menu").classList.contains("hidden")) showWelcome();
+  }catch(e){}
+});
 </script>
 <!-- Password Modal -->
+<div id="welcome" class="hidden" role="dialog" aria-label="How to order">
+  <div class="wl-top">
+    <span class="wl-new">NEW · STALL 15</span>
+    <h1>Order from your desk.<br>Skip the queue.</h1>
+    <p>Welcome to SIA Halal Western. Order and pay on your phone, then collect when your food is ready.</p>
+  </div>
+  <div class="wl-steps">
+    <div class="wl-step"><div class="wl-n">1</div><div><div class="wl-t">Pick your dishes</div><div class="wl-d">Browse the menu and tap <b>Add</b>. Use the tabs at the top to switch between Mains, Kebab, Snacks and more.</div></div></div>
+    <div class="wl-step"><div class="wl-n">2</div><div><div class="wl-t">Dine in or take away</div><div class="wl-d">Tap <b>View order</b>, then choose <b>Dine In</b> or <b>Take Away</b> (+$0.30 per box). Add any special remarks.</div></div></div>
+    <div class="wl-step"><div class="wl-n">3</div><div><div class="wl-t">Pay your way</div><div class="wl-d"><b>📱 PayNow</b>: the amount is filled in for you. Pay, then <b>take a screenshot</b>.<br><b>💵 Cash</b>: tap <b>Cash at Counter</b> and pay when you collect.</div></div></div>
+    <div class="wl-step"><div class="wl-n">4</div><div><div class="wl-t">Get your queue number</div><div class="wl-d"><b>Keep the page open</b>, tap <b>enable sound alert</b>, and we'll beep your phone when your food is ready.</div></div></div>
+    <div class="wl-step"><div class="wl-n">5</div><div><div class="wl-t">Collect at Stall 15</div><div class="wl-d">Show your queue number and your <b>payment screenshot</b> (or pay cash) at the counter.</div></div></div>
+  </div>
+  <div class="wl-foot"><button class="wl-go" onclick="closeWelcome()">Start ordering →</button></div>
+</div>
+
 <div id="pwd-modal" class="hidden" style="position:fixed;inset:0;z-index:999;background:rgba(28,25,23,0.7);display:flex;align-items:center;justify-content:center;padding:24px">
   <div style="background:#fff;border-radius:20px;padding:32px 28px;max-width:320px;width:100%;text-align:center">
     <div style="font-size:32px;margin-bottom:12px">🔒</div>
