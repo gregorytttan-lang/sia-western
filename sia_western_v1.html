@@ -445,7 +445,7 @@ function toast(msg, color){
   document.body.appendChild(t);
   setTimeout(()=>t.remove(), 3000);
 }
-const uid   = () => "ORD-" + Math.random().toString(36).substr(2,5).toUpperCase();
+const uid   = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return "ORD-" + Array.from(a, b=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b&31]).join(""); };
 const today = () => new Date().toDateString();
 const tme   = ts => new Date(ts).toLocaleTimeString("en-SG",{hour:"2-digit",minute:"2-digit"});
 
@@ -2675,12 +2675,6 @@ db.ref("stall_status").on("value", snap=>{
   }
 });
 
-// Clear old Firebase availability if version changed
-const menuVersion = "sia_v2";
-if(ls("last_menu_version","") !== menuVersion){
-  db.ref("availability").remove();
-  lss("last_menu_version", menuVersion);
-}
 
 // Listen for availability changes from admin — syncs to all devices
 db.ref("availability").on("value", snap=>{
@@ -2877,7 +2871,9 @@ setInterval(()=>{
   }
 }, 5000);
 
-ordersRef.on("value", snap=>{
+// Only signed-in staff devices load the full order list. Customers' phones
+// only ever read their own order (startTrackingOrder / reopenQueueForOrder).
+const onOrdersValue = snap=>{
   const data = snap.val();
   orders = data ? Object.values(data) : [];
 
@@ -2907,6 +2903,11 @@ ordersRef.on("value", snap=>{
   renderKitchen();
   updateKitchenBadge();
   renderReports();
+};
+let _ordersOn = false;
+firebase.auth().onAuthStateChanged(u=>{
+  if(u && !_ordersOn){ _ordersOn = true; ordersRef.on("value", onOrdersValue); }
+  else if(!u && _ordersOn){ _ordersOn = false; ordersRef.off("value", onOrdersValue); }
 });
 
 renderMenu();

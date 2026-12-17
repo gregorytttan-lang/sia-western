@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "orders": {
+      ".read": "auth != null",
+      "$orderId": {
+        ".read": true,
+        ".write": "auth != null || !data.exists()"
+      }
+    },
+    "queue": {
+      "$day": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isNumber() && newData.val() >= 0"
+      }
+    },
+    "availability": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "stall_status": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "archives": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}
