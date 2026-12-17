@@ -512,12 +512,12 @@ const DEFAULT_MENU = [
     {id:"m2",name:"Chicken Cutlet Set",price:5.90,desc:"⭐ Crispy golden chicken cutlet • Served with crispy fries & fresh garden salad"},
     {id:"m3",name:"Fish & Chips Set",price:5.90,desc:"⭐ Golden crispy fish fillet • Crispy fries & fresh salad"},
     {id:"m4",name:"Jumbo Chicken Sausage",price:6.50,desc:"A jumbo grilled chicken sausage, juicy and smoky."},
-    {id:"m5",name:"Mexican Chicken Chop Set",price:6.50,desc:"Smoky, zesty spice rub for an authentic flavour kick."},
-    {id:"m6",name:"Hawaiian Chicken Chop Set",price:6.90,desc:"Juicy chicken thigh with caramelised pineapple & savoury chicken ham."},
+    {id:"m5",name:"Mexican Chicken Chop Set",price:6.50,desc:"Bold Mexican-style chicken chop • Mashed potato • Salad • Nacho cheese sauce"},
+    {id:"m6",name:"Hawaiian Chicken Chop Set",price:6.90,desc:"🌺 Juicy chicken chop • Pineapple & chicken ham • Creamy mashed potatoes • Garden salad"},
     {id:"m7",name:"Grilled Fish with Spaghetti",price:7.00,desc:"Tender grilled fish fillet • Al dente spaghetti • Garden salad"},
-    {id:"m8",name:"Grilled Fish with Rice",price:6.50,desc:"Flaky grilled white fish served with fragrant rice."},
-    {id:"m9",name:"Chicken Bolognese Spaghetti",price:5.50,desc:"Comforting slow-simmered meat sauce with tomato and herbs."},
-    {id:"m10",name:"Mushroom Cream Spaghetti",price:5.90,desc:"Spaghetti in a creamy mushroom sauce."},
+    {id:"m8",name:"Grilled Fish with Rice",price:6.50,desc:"Tender grilled fish fillet • Fragrant butter rice • Garden salad"},
+    {id:"m9",name:"Chicken Bolognese Spaghetti",price:5.50,desc:"Al dente spaghetti • Rich savoury chicken bolognese sauce"},
+    {id:"m10",name:"Mushroom Cream Spaghetti",price:5.90,desc:"Al dente spaghetti • Creamy mushroom cream sauce"},
     {id:"m11",name:"Chicken Cream Mushroom Spaghetti",price:6.50,desc:"Spaghetti with chicken in a creamy mushroom sauce."},
     {id:"m12",name:"Chicken Cream Spaghetti",price:5.40,desc:"Spaghetti with chicken in a rich cream sauce."},
     {id:"m13",name:"Chicken Burger Set",price:5.90,desc:"Juicy chicken burger"},
@@ -537,7 +537,7 @@ const DEFAULT_MENU = [
     {id:"k8",name:"Beef Kebab Rice",price:6.90,desc:"Juicy beef kebab • Fragrant rice"},
     {id:"k9",name:"Beef Kebab Salad",price:6.90,desc:"Juicy beef kebab • Fresh garden salad"},
     {id:"k10",name:"Beef Kebab Combo",price:7.90,desc:"Juicy beef kebab • Fries, rice & salad"},
-    {id:"k11",name:"Mixed Kebab",price:7.90,desc:"Mixed beef & chicken kebab"},
+    {id:"k11",name:"Mixed Kebab",price:7.90,desc:"Best of both! Beef & chicken kebab"},
     {id:"k12",name:"Mixed Kebab with Fries",price:7.90,desc:"Mixed beef & chicken kebab • Crispy fries"},
     {id:"k13",name:"Mixed Kebab Rice",price:7.90,desc:"Mixed beef & chicken kebab • Fragrant rice"},
     {id:"k14",name:"Garlic Soya Fried Chicken",price:5.90,desc:"Crispy fried chicken glazed in garlic soya sauce."},
@@ -552,7 +552,7 @@ const DEFAULT_MENU = [
   {id:"c4",name:"Salad",emoji:"🥗",items:[
     {id:"sl1",name:"Potato Salad",price:3.50,desc:"Creamy potato salad."},
     {id:"sl2",name:"Potato Apple Salad",price:3.50,desc:"Creamy potato apple salad"},
-    {id:"sl3",name:"Garden Salad",price:3.20,desc:"Fresh crisp greens — clean and refreshing."},
+    {id:"sl3",name:"Garden Salad",price:3.20,desc:"Fresh garden salad"},
     {id:"sl4",name:"Chicken Salad",price:5.40,desc:"Fresh salad topped with chicken."},
   ]},
   {id:"c5",name:"Snacks",emoji:"🍟",items:[
@@ -561,7 +561,7 @@ const DEFAULT_MENU = [
     {id:"s3",name:"Chicken Ham & Cheese",price:5.50,desc:"Chicken ham & cheese."},
     {id:"s4",name:"Triple Deck Club Sandwich",price:6.90,desc:"Three-layer club sandwich."},
     {id:"s5",name:"Shitake Mushroom Soup",price:2.90,desc:"A warm bowl of shiitake mushroom soup."},
-    {id:"s6",name:"Chicken Nugget (6pc)",price:4.00,desc:"Six crispy chicken nuggets."},
+    {id:"s6",name:"Chicken Nugget (6pc)",price:4.00,desc:"Crispy golden chicken nuggets — 6 pieces"},
     {id:"s7",name:"Cheezy Fries",price:3.60,desc:"Golden crispy fries • Rich cheese sauce"},
     {id:"s8",name:"French Fries",price:2.90,desc:"Crispy golden fries."},
     {id:"s9",name:"Garlic Bread",price:2.00,desc:"Toasted bread with garlic butter."},
@@ -587,8 +587,8 @@ const DEFAULT_MENU = [
 
 // ── STATE ───────────────────────────────────────────────────────────────────
 // Bump version on every menu change → forces fresh load on existing devices.
-["menu_sia_v0","menu_sia_v1","menu_sia_v2","menu_sia_v3","menu_sia_v4","menu_sia_v5"].forEach(k=>localStorage.removeItem(k));
-let menu    = ls("menu_sia_v6", DEFAULT_MENU);
+["menu_sia_v0","menu_sia_v1","menu_sia_v2","menu_sia_v3","menu_sia_v4","menu_sia_v5","menu_sia_v6"].forEach(k=>localStorage.removeItem(k));
+let menu    = ls("menu_sia_v7", DEFAULT_MENU);
 // Reset all avail flags to true on load — Firebase will apply correct state
 // This ensures admin toggles always take effect even on cached phones
 menu.forEach(cat=>cat.items.forEach(item=>{ item.avail = true; }));
@@ -602,7 +602,7 @@ let modChoices = {};
 let pendingOrder = null;
 let diningOption = null; // null = not yet selected
 
-function saveMenu()  { lss("menu_sia_v6", menu); }
+function saveMenu()  { lss("menu_sia_v7", menu); }
 function saveOrders(){ /* orders saved to Firebase */ }
 
 // ── AUTH ──────────────────────────────────────────────────────────────────────
