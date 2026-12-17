@@ -77,6 +77,14 @@ body.modal-open{overflow:hidden}
 #cart-fab-total{margin-left:auto;font-weight:700}
 .staff-btn{background:transparent;padding:0 9px;font-size:12px;min-width:0!important}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,0.4)}70%{box-shadow:0 0 0 10px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+#ready-alert{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:24px;background:#16A34A;animation:raflash 1s steps(1) infinite}
+@keyframes raflash{50%{background:#F59E0B}}
+#ready-alert .ra-box{background:#fff;border-radius:22px;padding:28px 24px;text-align:center;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#ready-alert .ra-ic{font-size:56px;line-height:1}
+#ready-alert .ra-t{font-size:26px;font-weight:800;color:#1C1917;margin-top:10px}
+#ready-alert .ra-q{font-family:'Playfair Display',serif;font-size:64px;font-weight:700;color:#C4572A;line-height:1.1;margin-top:6px}
+#ready-alert .ra-s{font-size:15px;color:#57534E;margin-top:6px}
+#ready-alert .ra-ok{margin-top:18px;width:100%;padding:16px;border-radius:14px;background:#1C1917;color:#fff;font-size:17px;font-weight:800}
 </style>
 </head>
 <body>
@@ -1372,6 +1380,7 @@ function reopenQueueForOrder(orderId){
 }
 
 function closeQueue(){
+  try{ hideReadyAlert(); releaseScreen(); }catch(e){}
   // Restore hidden elements for next order
   const qLabel = document.getElementById("queue-no-label");
   if(qLabel) qLabel.style.display="";
@@ -1849,66 +1858,163 @@ let trackingOrderId = null;
 let trackingListener = null;
 
 // Customer sound enable
+// iPhone notes: Safari blocks sound until the customer taps something, plays
+// Web Audio silently when the ring/silent switch is on, has no vibration, and
+// stops all scripts when the screen locks. So we: unlock audio on ANY tap
+// (paying counts), play the alert through an <audio> element (not muted by the
+// silent switch), keep the screen awake while waiting, and show a big flashing
+// "ready" screen that also catches up when the customer comes back to the page.
 let customerSoundEnabled = false;
 let customerAudioCtx = null;
+let alertEl = null, alertWavUrl = null, silentWavUrl = null;
+let readyAlertOn = false, readyAlertTimer = null, wakeLock = null;
+
+function makeWav(pattern, rate){
+  // pattern: list of [freqHz or 0, seconds]
+  const n = pattern.reduce((t,p)=>t+Math.round(p[1]*rate),0);
+  const buf = new ArrayBuffer(44+n*2), v = new DataView(buf);
+  const w = (o,str)=>{ for(let k=0;k<str.length;k++) v.setUint8(o+k,str.charCodeAt(k)); };
+  w(0,"RIFF"); v.setUint32(4,36+n*2,true); w(8,"WAVEfmt "); v.setUint32(16,16,true);
+  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate*2,true);
+  v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+  let o=44;
+  pattern.forEach(([f,sec])=>{
+    const len=Math.round(sec*rate);
+    for(let k=0;k<len;k++){
+      const env = Math.min(1, k/80, (len-k)/80);
+      const sm = f ? (Math.sin(2*Math.PI*f*k/rate)>0?1:-1)*0.55*env : 0;
+      v.setInt16(o, sm*32767, true); o+=2;
+    }
+  });
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+
+function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+  try{
+    if(!customerAudioCtx) customerAudioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(customerAudioCtx.state !== "running") customerAudioCtx.resume();
+    const b = customerAudioCtx.createBuffer(1,1,22050), src = customerAudioCtx.createBufferSource();
+    src.buffer = b; src.connect(customerAudioCtx.destination); src.start(0);
+  }catch(e){}
+  try{
+    if(!alertEl){
+      const pat=[]; for(let k=0;k<6;k++){ pat.push([1000,0.35]); pat.push([0,0.2]); } pat.push([0,0.6]);
+      alertWavUrl = makeWav(pat, 16000);
+      silentWavUrl = makeWav([[0,0.05]], 8000);
+      alertEl = new Audio(); alertEl.setAttribute("playsinline",""); alertEl.preload = "auto";
+      alertEl.src = silentWavUrl;
+      const pr = alertEl.play(); if(pr && pr.catch) pr.catch(()=>{});
+    }
+  }catch(e){}
+}
+["touchend","click"].forEach(ev=>document.addEventListener(ev, ()=>{
+  if(!alertEl || !customerAudioCtx || customerAudioCtx.state!=="running") unlockAudio();
+}, {capture:true, passive:true}));
+
+async function keepScreenOn(){
+  try{
+    if("wakeLock" in navigator && document.visibilityState==="visible" && !wakeLock && trackingOrderId){
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", ()=>{ wakeLock = null; });
+    }
+  }catch(e){ wakeLock = null; }
+}
+function releaseScreen(){ try{ if(wakeLock) wakeLock.release(); }catch(e){} wakeLock = null; }
 
 function enableCustomerSound(){
+  unlockAudio();
+  customerSoundEnabled = true;
+  keepScreenOn();
+  // short confirmation beep so the customer knows it works
   try{
-    // Create and resume AudioContext on user gesture
-    customerAudioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    customerAudioCtx.resume().then(()=>{
-      customerSoundEnabled = true;
-      // Play a soft confirmation beep
-      const osc = customerAudioCtx.createOscillator();
-      const gain = customerAudioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(customerAudioCtx.destination);
-      osc.type = "sine";
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.5, customerAudioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, customerAudioCtx.currentTime+0.3);
-      osc.start(customerAudioCtx.currentTime);
-      osc.stop(customerAudioCtx.currentTime+0.3);
-      // Update button to show enabled
-      const bar = document.getElementById("sound-enable-bar");
-      if(bar){
-        bar.style.background = "#16A34A";
-        bar.innerHTML = '<div style="font-size:16px;font-weight:800;color:#fff;">🔔 Sound Alert Enabled ✅</div><div style="font-size:12px;color:rgba(255,255,255,0.8);margin-top:3px;">We will beep your phone when food is ready!</div>';
-        bar.style.cursor = "default";
-        bar.onclick = null;
-      }
-    });
-  } catch(e){ console.error("Audio enable error:", e); }
+    const ctx = customerAudioCtx;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = "sine"; osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.5, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.3);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime+0.3);
+  }catch(e){}
+  const bar = document.getElementById("sound-enable-bar");
+  if(bar){
+    bar.style.background = "#16A34A";
+    bar.innerHTML = '<div style="font-size:16px;font-weight:800;color:#fff;">🔔 Sound Alert On ✅</div><div style="font-size:12px;color:rgba(255,255,255,0.9);margin-top:3px;">Keep this page open and your screen on. Turn your volume up.</div>';
+    bar.style.cursor = "default";
+    bar.onclick = null;
+  }
+}
+
+function webAudioBeeps(){
+  try{
+    const ctx = customerAudioCtx; if(!ctx) return;
+    if(ctx.state!=="running") ctx.resume();
+    for(let i=0;i<8;i++) setTimeout(()=>{ try{
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = "square"; osc.frequency.value = 1000;
+      gain.gain.setValueAtTime(0.6, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.45);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime+0.45);
+    }catch(e){} }, i*600);
+  }catch(e){}
 }
 
 // Customer beep - plays when order is ready for pickup
 function playCustomerBeep(){
-  // Vibrate regardless of audio permission
-  if(navigator.vibrate) navigator.vibrate(Array(12).fill([400,200]).flat());
+  if(navigator.vibrate) navigator.vibrate(Array(12).fill([400,200]).flat());   // Android only
+  showReadyAlert();
+  let played = false;
   try{
-    // Use pre-enabled AudioContext if available
-    const ctx = customerSoundEnabled && customerAudioCtx
-      ? customerAudioCtx
-      : new (window.AudioContext||window.webkitAudioContext)();
-    if(customerSoundEnabled && customerAudioCtx) ctx.resume();
-    for(let i=0;i<12;i++){
-      setTimeout(()=>{
-        try{
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.type = "square";
-          osc.frequency.value = 1000;
-          gain.gain.setValueAtTime(2.0, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.5);
-          osc.start(ctx.currentTime);
-          osc.stop(ctx.currentTime+0.5);
-        } catch(e){}
-      }, i*700);
+    if(alertEl && alertWavUrl){
+      alertEl.src = alertWavUrl; alertEl.loop = true; alertEl.currentTime = 0;
+      const pr = alertEl.play();
+      played = true;
+      if(pr && pr.catch) pr.catch(()=>webAudioBeeps());
+      clearTimeout(readyAlertTimer);
+      readyAlertTimer = setTimeout(stopAlertSound, 20000);
     }
-  } catch(e){}
+  }catch(e){}
+  if(!played) webAudioBeeps();
 }
+function stopAlertSound(){ try{ if(alertEl){ alertEl.pause(); alertEl.loop=false; } }catch(e){} }
+
+function showReadyAlert(){
+  readyAlertOn = true;
+  let el = document.getElementById("ready-alert");
+  if(!el){
+    el = document.createElement("div"); el.id = "ready-alert";
+    el.innerHTML = '<div class="ra-box"><div class="ra-ic">🔔</div><div class="ra-t">Your food is ready!</div><div class="ra-q"></div><div class="ra-s">Please collect at Stall 15</div><button class="ra-ok">OK, coming!</button></div>';
+    el.addEventListener("click", hideReadyAlert);
+    document.body.appendChild(el);
+  }
+  const q = document.getElementById("queue-number");
+  el.querySelector(".ra-q").textContent = q ? q.textContent : "";
+  el.style.display = "flex";
+  if(!window.__titleBlink){
+    const t0 = document.title; let k = 0;
+    window.__titleBlink = setInterval(()=>{ document.title = (k++%2) ? t0 : "🔔 FOOD READY!"; }, 900);
+    window.__titleBase = t0;
+  }
+}
+function hideReadyAlert(){
+  readyAlertOn = false; window.__readyAcked = true;
+  const el = document.getElementById("ready-alert"); if(el) el.style.display = "none";
+  stopAlertSound(); clearTimeout(readyAlertTimer);
+  if(window.__titleBlink){ clearInterval(window.__titleBlink); window.__titleBlink = null; document.title = window.__titleBase || document.title; }
+}
+
+// Coming back to the page (e.g. after the screen locked): keep awake again,
+// and if the food became ready meanwhile, alert now.
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState !== "visible") return;
+  if(trackingOrderId && customerSoundEnabled) keepScreenOn();
+  if(customerAudioCtx && customerAudioCtx.state !== "running") { try{ customerAudioCtx.resume(); }catch(e){} }
+  if(trackingOrderId) ordersRef.child(trackingOrderId).once("value", snap=>{
+    const o = snap.val(); if(!o) return;
+    if(o.status==="ready" && !readyAlertOn && !window.__readyAcked){ playCustomerBeep(); }
+  });
+});
 
 let lastKnownStatus = null;
 
@@ -1918,8 +2024,11 @@ function updateStatusUI(status){
   }
   // Beep when status changes to ready
   if(status === "ready" && lastKnownStatus !== "ready"){
+    window.__readyAcked = false;
     playCustomerBeep();
   }
+  if(status !== "ready" && readyAlertOn) hideReadyAlert();
+  if(status === "collected" || status === "cancelled") releaseScreen();
   // Show cancelled on customer screen
   if(status === "cancelled"){
     document.getElementById("queue-number").textContent = "✕";
