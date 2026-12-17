@@ -215,7 +215,7 @@ body.modal-open{overflow:hidden}
     <button id="upsell-done" onclick="closeUpsell()" style="margin-top:14px;width:100%;padding:15px;border-radius:14px;background:#F5F3F0;color:#1C1917;border:1px solid #E5E0D8;font-size:16px;font-weight:700">No, thank you</button>
   </div>
 </div>
-<div id="mod-modal" class="hidden overlay" style="background:rgba(28,25,23,0.6);display:flex;align-items:flex-end">
+<div id="mod-modal" class="hidden overlay" style="background:rgba(28,25,23,0.6);display:flex;align-items:flex-end;z-index:520" onclick="if(event.target===this)cancelMod()">
   <div class="sheet" style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:24px">
     <div style="width:40px;height:4px;background:#E5E0D8;border-radius:2px;margin:0 auto 20px"></div>
     <div id="mod-title" class="serif" style="font-size:20px;font-weight:700;margin-bottom:4px"></div>
@@ -223,6 +223,7 @@ body.modal-open{overflow:hidden}
     <div id="mod-options"></div>
     <button id="mod-no-thanks" onclick="skipSides()" style="width:100%;padding:12px;font-size:14px;font-weight:600;border-radius:14px;background:#F5F3F0;color:#78716C;margin-top:8px;border:1px solid #E5E0D8">No Thanks — Skip Sides</button>
     <button id="mod-confirm" onclick="confirmMod()" style="width:100%;padding:16px;font-size:16px;font-weight:600;border-radius:14px;background:#C4572A;color:#fff;margin-top:8px">Add to Order ✓</button>
+    <button onclick="cancelMod()" style="width:100%;padding:10px;font-size:14px;color:#78716C;background:transparent;margin-top:4px">Cancel</button>
   </div>
 </div>
 
@@ -618,7 +619,7 @@ const DEFAULT_MENU = [
   ]},
   {id:"c6",name:"Add-ons",emoji:"➕",items:[
     {id:"a1",name:"Add Butter Rice",price:0.90,desc:"A side of fragrant butter rice."},
-    {id:"a2",name:"Add Spaghetti",price:1.80,desc:"Add al dente spaghetti"},
+    {id:"a2",name:"Add Spaghetti",price:1.80,desc:"Add al dente spaghetti • Chicken bolognese or mushroom cream",modifiers:[{id:"sauce",label:"Choose your sauce",required:true,options:[{name:"Chicken Bolognese",price:0},{name:"Mushroom Cream",price:0}]}]},
     {id:"a3",name:"Add Mashed Potatoes",price:0.90,desc:"Add creamy mashed potato"},
     {id:"a4",name:"Add Fries",price:1.00,desc:"Add crispy fries"},
     {id:"a5",name:"Add Eggs",price:0.80,desc:"Add sunny side up egg"},
@@ -628,8 +629,8 @@ const DEFAULT_MENU = [
 
 // ── STATE ───────────────────────────────────────────────────────────────────
 // Bump version on every menu change → forces fresh load on existing devices.
-["menu_sia_v0","menu_sia_v1","menu_sia_v2","menu_sia_v3","menu_sia_v4","menu_sia_v5","menu_sia_v6"].forEach(k=>localStorage.removeItem(k));
-let menu    = ls("menu_sia_v7", DEFAULT_MENU);
+["menu_sia_v0","menu_sia_v1","menu_sia_v2","menu_sia_v3","menu_sia_v4","menu_sia_v5","menu_sia_v6","menu_sia_v7"].forEach(k=>localStorage.removeItem(k));
+let menu    = ls("menu_sia_v8", DEFAULT_MENU);
 // Reset all avail flags to true on load — Firebase will apply correct state
 // This ensures admin toggles always take effect even on cached phones
 menu.forEach(cat=>cat.items.forEach(item=>{ item.avail = true; }));
@@ -643,7 +644,7 @@ let modChoices = {};
 let pendingOrder = null;
 let diningOption = null; // null = not yet selected
 
-function saveMenu()  { lss("menu_sia_v7", menu); }
+function saveMenu()  { lss("menu_sia_v8", menu); }
 function saveOrders(){ /* orders saved to Firebase */ }
 
 // ── AUTH ──────────────────────────────────────────────────────────────────────
@@ -860,6 +861,7 @@ function renderUpsell(){
 }
 function upsellAdd(id){
   const it = getItem(id); if(!it) return;
+  if(it.modifiers && it.modifiers.length){ window.__upsellPending = id; handleAdd(id); return; }
   addToCart(it, {});
   upsellAdded[id] = (upsellAdded[id]||0) + 1;
   renderUpsell();
@@ -1091,9 +1093,18 @@ function confirmMod(){
   });
   if(!allPicked) return;
   addToCart(modItem, modChoices);
+  if(window.__upsellPending===modItem.id && !document.getElementById("upsell-modal").classList.contains("hidden")){
+    upsellAdded[modItem.id] = (upsellAdded[modItem.id]||0) + 1; renderUpsell();
+  }
+  window.__upsellPending = null;
   modItem = null; modChoices = {};
   document.getElementById("mod-modal").classList.add("hidden");
   document.getElementById("mod-modal").style.display = "none";
+}
+
+function cancelMod(){
+  modItem = null; modChoices = {}; window.__upsellPending = null;
+  const m = document.getElementById("mod-modal"); m.classList.add("hidden"); m.style.display = "none";
 }
 
 function skipSides(){
