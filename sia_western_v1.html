@@ -245,7 +245,7 @@ body.modal-open{overflow:hidden}
       <textarea id="order-remarks" placeholder="e.g. No sauce, less spicy, no onions..." style="width:100%;padding:10px 12px;border:1px solid #E5E0D8;border-radius:8px;font-size:13px;background:#fff;outline:none;resize:none;height:70px;font-family:'DM Sans',sans-serif;color:#1C1917"></textarea>
     </div>
     <div style="margin-top:16px;padding:16px;background:#F5F3F0;border-radius:12px;border:1px solid #E5E0D8">
-      <div style="font-size:12px;color:#78716C;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">Mobile Number <span id="phone-req" style="text-transform:none;letter-spacing:0">(optional · required above $50)</span></div>
+      <div style="font-size:12px;color:#78716C;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">Mobile Number <span id="phone-req" style="text-transform:none;letter-spacing:0">(required for orders $20 and above)</span></div>
       <input id="order-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="e.g. 9123 4567" style="width:100%;padding:12px;border:1px solid #E5E0D8;border-radius:8px;font-size:16px;background:#fff;outline:none;font-family:'DM Sans',sans-serif;color:#1C1917">
       <div style="font-size:11.5px;color:#78716C;line-height:1.45;margin-top:8px">We'll only use your number to contact you about <b>this order</b>, e.g. if an item is unavailable. It is deleted automatically once your order is collected.</div>
     </div>
@@ -1103,8 +1103,8 @@ function proceedToPayment(){
   const remarks = document.getElementById("order-remarks").value.trim();
   const phEl = document.getElementById("order-phone");
   let contactPhone = (phEl ? phEl.value : "").replace(/[\s-]/g,"").replace(/^\+?65/,"");
-  if(!contactPhone && cartTotal() > 50){ alert("Orders above $50 need a mobile number, so we can contact you about your order."); if(phEl) phEl.focus(); return; }
-  if(contactPhone && !/^[3689]\d{7}$/.test(contactPhone)){ alert("Please enter an 8-digit Singapore number, or leave it blank."); if(phEl) phEl.focus(); return; }
+  if(!contactPhone && cartTotal() >= 20){ alert("Orders of $20 and above need a mobile number, so we can contact you about your order."); if(phEl) phEl.focus(); return; }
+  if(contactPhone && !/^[3689]\d{7}$/.test(contactPhone)){ alert("Please enter an 8-digit Singapore mobile number."); if(phEl) phEl.focus(); return; }
   pendingOrder = {id:uid(), payRef:newPayRef(), items:[...cart.map(i=>({...i}))], total:cartTotal(), dining:diningOption, takeawayCharge:takeawayCharge(), remarks, createdAt:Date.now()};
   if(contactPhone) pendingOrder.contactPhone = contactPhone;
   closeCart();
