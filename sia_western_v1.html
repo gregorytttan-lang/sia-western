@@ -236,6 +236,11 @@ body.modal-open{overflow:hidden}
       <div style="font-size:12px;color:#78716C;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">Special Remarks (Optional)</div>
       <textarea id="order-remarks" placeholder="e.g. No sauce, less spicy, no onions..." style="width:100%;padding:10px 12px;border:1px solid #E5E0D8;border-radius:8px;font-size:13px;background:#fff;outline:none;resize:none;height:70px;font-family:'DM Sans',sans-serif;color:#1C1917"></textarea>
     </div>
+    <div style="margin-top:16px;padding:16px;background:#F5F3F0;border-radius:12px;border:1px solid #E5E0D8">
+      <div style="font-size:12px;color:#78716C;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">Mobile Number <span id="phone-req" style="text-transform:none;letter-spacing:0">(optional · required above $50)</span></div>
+      <input id="order-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="e.g. 9123 4567" style="width:100%;padding:12px;border:1px solid #E5E0D8;border-radius:8px;font-size:16px;background:#fff;outline:none;font-family:'DM Sans',sans-serif;color:#1C1917">
+      <div style="font-size:11.5px;color:#78716C;line-height:1.45;margin-top:8px">We'll only use your number to contact you about <b>this order</b>, e.g. if an item is unavailable. It is deleted automatically once your order is collected.</div>
+    </div>
     <div id="dining-section" style="margin-top:16px;padding:16px;background:#F5F3F0;border-radius:12px;border:1px solid #E5E0D8" id="dining-wrapper">
       <div style="font-size:12px;color:#78716C;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px">Dining Option</div>
       <div id="dining-required" style="font-size:12px;color:#DC2626;font-weight:500;margin-bottom:12px">* Please select one to continue</div>
@@ -1042,6 +1047,7 @@ function clearCartAndClose(){
   if(!confirm("Clear all items and go back to menu?")) return;
   cart = [];
   diningOption = null;
+  { const pe=document.getElementById("order-phone"); if(pe) pe.value=""; }
   closeCart();
   renderMenu();
 }
@@ -1087,7 +1093,12 @@ function proceedToPayment(){
   }
   if(!diningOption){ alert("Please select Dine In or Take Away first."); return; }
   const remarks = document.getElementById("order-remarks").value.trim();
+  const phEl = document.getElementById("order-phone");
+  let contactPhone = (phEl ? phEl.value : "").replace(/[\s-]/g,"").replace(/^\+?65/,"");
+  if(!contactPhone && cartTotal() > 50){ alert("Orders above $50 need a mobile number, so we can contact you about your order."); if(phEl) phEl.focus(); return; }
+  if(contactPhone && !/^[3689]\d{7}$/.test(contactPhone)){ alert("Please enter an 8-digit Singapore number, or leave it blank."); if(phEl) phEl.focus(); return; }
   pendingOrder = {id:uid(), payRef:newPayRef(), items:[...cart.map(i=>({...i}))], total:cartTotal(), dining:diningOption, takeawayCharge:takeawayCharge(), remarks, createdAt:Date.now()};
+  if(contactPhone) pendingOrder.contactPhone = contactPhone;
   closeCart();
   // Render pay modal items
   const addons = c => Object.values(c.choices||{}).flatMap(x=>Array.isArray(x)?x:[x]).filter(x=>{const n=x.name||x;return n!=="No thanks"&&n!=="None";});
@@ -1152,6 +1163,7 @@ async function confirmPayment(paymentMethod='nets'){
   // Snacks-only: no queue number, no kitchen, just thank you
   if(snacksOnly){
     o = {...pendingOrder, queueNo:0, status:"paid", paymentMethod, paidAt:Date.now(), needsKitchen:false, snacksOnly:true};
+    delete o.contactPhone;
     orders.push(o);
     saveOrderToFB(o);  // Save to Firebase
     // Send directly to Google Sheets immediately (most reliable for snacks)
@@ -1320,16 +1332,19 @@ function setPayNotices(paymentMethod, cashCollected){
   const isCash = paymentMethod==="cash";
   const c = document.getElementById("cash-notice"), sh = document.getElementById("shot-notice");
   if(c){
-    c.classList.toggle("hidden", !isCash);
+    c.classList.remove("hidden");
     if(isCash && cashCollected){
       c.textContent = "✅ Paid — thank you!";
       c.style.background = "#16A34A"; c.style.color = "#fff"; c.style.borderBottomColor = "#166534";
+    } else if(!isCash){
+      c.textContent = "📸 When you collect, show us your bank / PayNow payment screen";
+      c.style.background = "#fff"; c.style.color = "#1C1917"; c.style.borderBottomColor = "#C4572A";
     } else {
       c.textContent = "💵 Please pay cash at the counter and show this screen";
       c.style.background = "#fff"; c.style.color = "#1C1917"; c.style.borderBottomColor = "#1C1917";
     }
   }
-  if(sh) sh.classList.toggle("hidden", isCash);
+  if(sh) sh.classList.add("hidden");
 }
 
 function reopenQueueForOrder(orderId){
@@ -1366,6 +1381,7 @@ function closeQueue(){
   m.classList.add("hidden"); m.style.display="none";
   stopTrackingOrder();
   // Full reset for next customer
+  { const pe=document.getElementById("order-phone"); if(pe) pe.value=""; }
   cart = [];
   pendingOrder = null;
   diningOption = null;
@@ -1470,6 +1486,7 @@ function renderKitchen(){
       </div>
       <div style="padding:12px 16px">
         ${order.remarks?`<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:16px;color:#92400E;font-weight:600">⚠️ ${order.remarks}</div>`:""}
+        ${order.contactPhone?`<a href="tel:${order.contactPhone}" style="display:inline-flex;align-items:center;gap:6px;background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:15px;font-weight:700;text-decoration:none">📞 ${order.contactPhone.slice(0,4)} ${order.contactPhone.slice(4)}</a>`:""}
         ${order.items.map((item,i)=>{
           const ad = addons(item);
           return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:${i<order.items.length-1?"1px solid #E5E0D8":"none"}">
@@ -2679,6 +2696,20 @@ db.ref("availability").on("value", snap=>{
 });
 
 // Save order to Firebase
+// PDPA: a customer's number is only kept while their order is open.
+// Removed once collected or cancelled, for snack-only orders, and after 12 hours.
+function purgeContactPhones(){
+  let staff=false; try{ staff = _authed || !!firebase.auth().currentUser; }catch(e){}
+  if(!staff) return;
+  const cutoff = Date.now() - 12*60*60*1000;
+  orders.forEach(o=>{
+    if(o.contactPhone && (o.status==="collected" || o.status==="cancelled" || o.snacksOnly || o.createdAt < cutoff)){
+      ordersRef.child(o.id).child("contactPhone").remove();
+      delete o.contactPhone;
+    }
+  });
+}
+
 function saveOrderToFB(order){
   ordersRef.child(order.id).set(order);
 }
@@ -2865,6 +2896,8 @@ ordersRef.on("value", snap=>{
       }
     });
   }
+
+  purgeContactPhones();
 
   // Update known order IDs
   orders.forEach(o=>knownOrderIds.add(o.id));
