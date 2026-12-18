@@ -1595,8 +1595,9 @@ function renderKitchen(){
           ${order.bulkPrinted?`<div style="background:#F0FDF4;color:#16A34A;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;margin-top:4px;display:inline-block">🖨️ Printed</div>`:`<div style="background:#FEF2F2;color:#DC2626;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;margin-top:4px;display:inline-block">⏳ Not Printed</div>`}
         </div>
       </div>
+      ${order.tampered?`<div style="background:#DC2626;color:#fff;padding:10px 16px;font-size:15px;font-weight:800;line-height:1.35">⚠️ CHECK THIS ORDER — it doesn't match the menu.${order.claimedTotal!=null?` Customer's phone showed ${fmtS(order.claimedTotal)}; correct total is ${fmtS(order.total)}.`:` Correct total is ${fmtS(order.total)}.`} Check the payment amount before serving.</div>`:""}
       <div style="padding:12px 16px">
-        ${order.remarks?`<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:16px;color:#92400E;font-weight:600">⚠️ ${order.remarks}</div>`:""}
+        ${order.remarks?`<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:16px;color:#92400E;font-weight:600;overflow-wrap:anywhere">⚠️ ${order.remarks}</div>`:""}
         ${order.contactPhone?`<a href="tel:${order.contactPhone}" style="display:inline-flex;align-items:center;gap:6px;background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:15px;font-weight:700;text-decoration:none">📞 ${order.contactPhone.slice(0,4)} ${order.contactPhone.slice(4)}</a>`:""}
         ${order.items.map((item,i)=>{
           const ad = addons(item);
@@ -3085,9 +3086,76 @@ setInterval(()=>{
 
 // Only signed-in staff devices load the full order list. Customers' phones
 // only ever read their own order (startTrackingOrder / reopenQueueForOrder).
+// SECURITY: orders are written by customers' phones, so nothing in them is
+// trusted. Before staff screens show or print an order, rebuild it from the
+// built-in menu: dish names and prices come from the menu, text is stripped of
+// anything that could run as code, and the total is recomputed. If the phone
+// claimed a different total, the order is flagged for staff.
+const SAFE_MENU = JSON.parse(JSON.stringify(DEFAULT_MENU));
+function safeMenuItem(id){ for(const c of SAFE_MENU) for(const i of c.items) if(i.id===id) return i; return null; }
+function cleanText(v, max){
+  return String(v==null?"":v).replace(/[<>"'`\\]/g,"").replace(/\s*&\s*/g," and ").replace(/[\u0000-\u001f\u007f]/g," ").replace(/ {2,}/g," ").trim().slice(0, max||200);
+}
+function sanitizeOrder(key, o){
+  if(!o || typeof o!=="object") return null;
+  if(typeof key!=="string" || !/^ORD-[A-Z0-9]{4,12}$/.test(key)) return null;
+  const pick = (v, list, d)=> list.includes(v) ? v : d;
+  const num  = (v, d)=> (typeof v==="number" && isFinite(v)) ? v : d;
+  const out = {
+    id: key,
+    queueNo: Math.max(0, Math.floor(num(o.queueNo,0))) % 100000,
+    status: pick(o.status, ["paid","preparing","ready","collected","cancelled"], "paid"),
+    paymentMethod: pick(o.paymentMethod, ["cash","paynow","nets"], "paynow"),
+    dining: pick(o.dining, ["dinein","takeaway","mixed"], "dinein"),
+    createdAt: num(o.createdAt, Date.now()),
+    remarks: cleanText(o.remarks, 200),
+    needsKitchen: o.needsKitchen!==false,
+    snacksOnly: o.snacksOnly===true,
+    bulkPrinted: o.bulkPrinted===true,
+    cashCollected: o.cashCollected===true,
+  };
+  ["paidAt","collectedAt","cancelledAt","cashCollectedAt"].forEach(k=>{ if(typeof o[k]==="number") out[k]=o[k]; });
+  if(typeof o.payRef==="string" && /^SIA-[A-Z0-9]{4}$/.test(o.payRef)) out.payRef = o.payRef;
+  if(typeof o.contactPhone==="string" && /^[3689]\d{7}$/.test(o.contactPhone)) out.contactPhone = o.contactPhone;
+  let tampered = false, sum = 0, boxes = 0;
+  out.items = (Array.isArray(o.items)?o.items:[]).slice(0,60).map(it=>{
+    const m = it && safeMenuItem(it.id);
+    if(!m){ tampered = true; return null; }
+    const qty = Math.max(1, Math.min(99, Math.floor(num(it.qty,1))));
+    const choices = {};
+    Object.entries((it && it.choices) || {}).forEach(([mid, c])=>{
+      const mod = (m.modifiers||[]).find(x=>x.id===mid);
+      const list = Array.isArray(c) ? c : [c];
+      const good = list.map(x=>{
+        const opt = mod && mod.options.find(op=>(op.name||op)===(x&&x.name||x));
+        if(!opt) tampered = true;
+        return opt ? {name: opt.name||opt, price: opt.price||0} : null;
+      }).filter(Boolean);
+      if(good.length) choices[mid] = Array.isArray(c) ? good : good[0];
+    });
+    (m.modifiers||[]).forEach(mod=>{ if(mod.required && !choices[mod.id]) tampered = true; });
+    const extra = Object.values(choices).flatMap(x=>Array.isArray(x)?x:[x]).reduce((t,x)=>t+(x.price||0),0);
+    sum += (m.price + extra) * qty;
+    const clean = {id:m.id, name:m.name, price:m.price, qty, choices};
+    if(isMain(m.id)){
+      const ta = Math.max(0, Math.min(qty, Math.floor(num(it.taQty,0))));
+      if(out.dining==="mixed") clean.taQty = ta;
+      boxes += out.dining==="takeaway" ? qty : out.dining==="mixed" ? ta : 0;
+    }
+    return clean;
+  }).filter(Boolean);
+  out.takeawayCharge = Math.round(boxes*0.30*100)/100;
+  out.total = Math.round((sum + out.takeawayCharge)*100)/100;
+  const claimed = num(o.total, NaN);
+  if(!out.items.length) tampered = true;
+  if(!(Math.abs(claimed - out.total) < 0.01)){ tampered = true; out.claimedTotal = isFinite(claimed) ? Math.round(claimed*100)/100 : null; }
+  if(tampered) out.tampered = true;
+  return out;
+}
+
 const onOrdersValue = snap=>{
   const data = snap.val();
-  orders = data ? Object.values(data) : [];
+  orders = data ? Object.entries(data).map(([k,o])=>sanitizeOrder(k,o)).filter(Boolean) : [];
 
   // Detect new orders
   if(!isFirstLoad){

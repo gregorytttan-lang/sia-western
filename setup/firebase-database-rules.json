@@ -1,30 +1,35 @@
 {
   "rules": {
     "orders": {
-      ".read": "auth != null",
+      ".read": "auth != null && auth.token.email === 'staff@sia-western-pos.local'",
+      ".write": "auth != null && auth.token.email === 'staff@sia-western-pos.local'",
       "$orderId": {
         ".read": true,
-        ".write": "auth != null || !data.exists()"
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "$orderId.matches(/^ORD-[A-Z0-9]{4,12}$/) && newData.hasChildren(['id', 'items', 'total', 'createdAt']) && newData.child('id').val() === $orderId && newData.child('total').isNumber() && newData.child('createdAt').isNumber() && newData.child('createdAt').val() <= now + 300000",
+        "remarks": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "contactPhone": { ".validate": "newData.isString() && newData.val().matches(/^[3689][0-9]{7}$/)" },
+        "payRef": { ".validate": "newData.isString() && newData.val().length <= 12" }
       }
     },
     "queue": {
       "$day": {
         ".read": true,
         ".write": true,
-        ".validate": "newData.isNumber() && newData.val() >= 0"
+        ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
       }
     },
     "availability": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.email === 'staff@sia-western-pos.local'"
     },
     "stall_status": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.email === 'staff@sia-western-pos.local'"
     },
     "archives": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && auth.token.email === 'staff@sia-western-pos.local'",
+      ".write": "auth != null && auth.token.email === 'staff@sia-western-pos.local'"
     }
   }
 }
