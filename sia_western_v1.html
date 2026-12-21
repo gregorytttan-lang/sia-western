@@ -2873,7 +2873,7 @@ firebase.initializeApp(FB_CONFIG);
 // once enforced in the Firebase console, scripts without a real browser can't
 // write fake orders. The site key is public by design (the secret key lives
 // only in the Firebase console). Leave empty to switch the check off.
-const APP_CHECK_SITE_KEY = "6LfIOU0uAAAAAJgMgr3PtCA70I2nUJgBXdb9JzBG";
+const APP_CHECK_SITE_KEY = "";
 if(APP_CHECK_SITE_KEY && firebase.appCheck){
   try{ firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); }catch(e){ console.warn("App Check not started", e); }
 }
