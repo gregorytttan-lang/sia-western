@@ -8,6 +8,7 @@
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-database-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-app-check-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -2868,6 +2869,14 @@ const FB_CONFIG = {
   appId:             "1:654446517047:web:cec6757863af447850d8b2"
 };
 firebase.initializeApp(FB_CONFIG);
+// Robot check (Firebase App Check with reCAPTCHA v3). Invisible to customers;
+// once enforced in the Firebase console, scripts without a real browser can't
+// write fake orders. The site key is public by design (the secret key lives
+// only in the Firebase console). Leave empty to switch the check off.
+const APP_CHECK_SITE_KEY = "";
+if(APP_CHECK_SITE_KEY && firebase.appCheck){
+  try{ firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); }catch(e){ console.warn("App Check not started", e); }
+}
 // Sign-in lasts until this browser tab closes, as the old password did.
 firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 const db = firebase.database();
